@@ -76,6 +76,14 @@ window.render = async () => {
     x.fillStyle = "#f4f7f8"; x.textBaseline = "middle"; x.textAlign = "left"; x.fillText("Nexa", left + ks + gap, SH / 2 - 30); x.letterSpacing = "0px";
     x.fillStyle = "rgba(200,212,220,0.62)"; x.font = "500 32px Inter, Arial"; x.textAlign = "center"; x.fillText("AI agents that do the real work.", SW / 2, SH / 2 + 86);
     out.social = c.toDataURL("image/png"); }
+  // X header (1500x500): lockup sits right of centre so the round profile photo (bottom left) never covers it
+  { const XW = 3000, XH = 1000, c = document.createElement("canvas"); c.width = XW; c.height = XH; const x = c.getContext("2d"); plain(x, XW, XH, 0.58, 0.45);
+    x.font = "800 170px Inter, Arial"; x.letterSpacing = "-5px"; const tw = x.measureText("Nexa").width; const ks = 270, gap = 36, total = ks + gap + tw, cx = XW * 0.58, left = cx - total / 2;
+    x.drawImage(k, left - 18, XH / 2 - ks / 2 - 110, ks + 36, ks + 36);
+    x.fillStyle = "#f4f7f8"; x.textBaseline = "middle"; x.textAlign = "left"; x.fillText("Nexa", left + ks + gap, XH / 2 - 92); x.letterSpacing = "0px";
+    x.fillStyle = "rgba(200,212,220,0.68)"; x.font = "500 50px Inter, Arial"; x.textAlign = "center"; x.fillText("AI agents that do the real work.", cx, XH / 2 + 70);
+    x.fillStyle = "#3ee6a8"; x.font = "600 40px Inter, Arial"; x.letterSpacing = "3px"; x.fillText("nexaagents.dev", cx, XH / 2 + 160); x.letterSpacing = "0px";
+    out.xheader = c.toDataURL("image/png"); }
   return out;
 };
 </script></body></html>`;
@@ -92,6 +100,7 @@ await send("Page.navigate", { url: "file:///" + tmp.split(path.sep).join("/") })
 const r = (await send("Runtime.evaluate", { expression: "render()", awaitPromise: true, returnByValue: true })).result?.result?.value;
 fs.writeFileSync(path.join(here, "nexa-banner.png"), Buffer.from(r.a.split(",")[1], "base64"));
 fs.writeFileSync(path.join(here, "nexa-social-preview.png"), Buffer.from(r.social.split(",")[1], "base64"));
+fs.writeFileSync(path.join(here, "nexa-x-header.png"), Buffer.from(r.xheader.split(",")[1], "base64"));
 for (const k of ["b", "c"]) fs.writeFileSync(path.join(here, "drafts", `banner-option-${k}.png`), Buffer.from(r[k].split(",")[1], "base64"));
 console.log("wrote nexa-banner.png (option A) and nexa-social-preview.png");
 fs.unlinkSync(tmp); chrome.kill(); process.exit(0);
