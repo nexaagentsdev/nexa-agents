@@ -488,7 +488,11 @@ async function serveStatic(req, res) {
     }
     const data = await fs.readFile(file);
     if (path.extname(file) === ".html") res.setHeader("Content-Security-Policy", pageCsp(data));
-    res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
+    // App code (pages, scripts, styles) is always revalidated so updates show at once, also through Cloudflare.
+    // Images and icons may be cached for a day.
+    const ext = path.extname(file);
+    res.setHeader("Cache-Control", [".png", ".jpg", ".svg", ".ico"].includes(ext) ? "public, max-age=86400" : "no-cache");
+    res.writeHead(200, { "Content-Type": TYPES[ext] || "application/octet-stream" });
     res.end(data);
   } catch {
     // Friendly "page not found" page from the site folder, with a real not-found status.
