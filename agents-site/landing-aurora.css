@@ -237,3 +237,10 @@ footer { border-top-color: var(--glass-line); background: rgba(7,8,13,.4); backd
 
 /* Section links land below the fixed header */
 section[id], [id="agents"], [id="use-cases"], [id="how"], [id="faq"] { scroll-margin-top: 84px; }
+
+/* Social links at the bottom: round buttons that lift and glow mint on hover */
+.social { display: inline-flex; gap: 10px; align-items: center; }
+.social a { width: 38px; height: 38px; border-radius: 50%; display: inline-grid; place-items: center; color: #c9d4dc; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); text-decoration: none; transition: transform .3s cubic-bezier(.34,1.56,.64,1), color .2s, border-color .2s, background .2s; }
+.social a:hover { transform: translateY(-3px); color: #03140d; background: #3ee6a8; border-color: #3ee6a8; }
+.social svg { display: block; }
+footer .social { margin-left: auto; }
