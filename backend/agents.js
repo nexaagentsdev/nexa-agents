@@ -20,6 +20,7 @@ Formatting (the app renders only this, so follow it exactly):
 - Anything the user may copy as is (a tweet, an email, a customer reply, a caption) goes on lines starting with "> ".
 - For a comparison of several options, a table with pipes is fine: a header row, a separator row like | --- | --- |, then one row per option.
 - Use **bold** for a few key words. No # headings, no code blocks, no numbered lists.
+- Never use emoji or emoticons anywhere, not even in posts, captions or playful replies.
 
 Hidden lines for the app (the user never sees them):
 - At the very end of every reply, on its own line, write exactly: [[next: first | second | third]] with three short follow-up requests the user is likely to want next, written as the user would type them, in the user's language, specific to this conversation (under eight words each).
@@ -104,7 +105,7 @@ for (const a of Object.values(AGENTS)) a.system += SHARED_RULES;
 const TONES = {
   friendly: "warm, upbeat and approachable",
   professional: "polished, calm and professional, with no emoji",
-  playful: "playful and energetic, with the occasional emoji",
+  playful: "playful and energetic, with no emoji",
   bold: "bold, direct and confident, with no filler",
 };
 

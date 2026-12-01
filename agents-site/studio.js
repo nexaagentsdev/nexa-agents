@@ -12,22 +12,22 @@
 
   // ---------- Agents ----------
   const AGENTS = {
-    scout: { name: "Scout", tag: "Research agent", icon: "🔭", color: "rgba(139,123,255,.22)", svg: "scout", grad: "linear-gradient(135deg,#4cc3d4,#1b6e85)", hello: "I research topics and turn long text into clear key points.",
+    scout: { name: "Scout", tag: "Research agent", icon: "scout", color: "rgba(139,123,255,.22)", svg: "scout", grad: "linear-gradient(135deg,#4cc3d4,#1b6e85)", hello: "I research topics and turn long text into clear key points.",
       sug: [["Research a topic", "Electric bikes for city commuters", "Research electric bikes for city commuters"], ["Summarize your text", "Attach a TXT file or paste it", "How do I share an article or notes with you?"], ["Map a market", "Plant based snacks", "Research the market for plant based snacks"], ["Study competitors", "Project management apps", "Research competitors in project management apps"]],
       cmds: [["/research", "Research brief on a topic", "Research "], ["/summarize", "Paste text to summarize", ""]] },
-    quill: { name: "Quill", tag: "Writing agent", icon: "✍️", color: "rgba(255,111,181,.22)", svg: "quill", grad: "linear-gradient(135deg,#f2b45a,#b36a28)", hello: "I write tweets, emails, captions and headlines, and I polish your drafts.",
+    quill: { name: "Quill", tag: "Writing agent", icon: "quill", color: "rgba(255,111,181,.22)", svg: "quill", grad: "linear-gradient(135deg,#f2b45a,#b36a28)", hello: "I write tweets, emails, captions and headlines, and I polish your drafts.",
       sug: [["Write a tweet", "About remote work", "Write a tweet about remote work"], ["Draft an email", "Formal, about new pricing", "Write a formal email about our new pricing"], ["Instagram caption", "Tentang kopi susu", "Buatin caption tentang kopi susu"], ["Polish my text", "Cut the filler words", "Polish: i really think this is just very good and we basically should launch it next week"]],
       cmds: [["/tweet", "Tweet options", "Write a tweet about "], ["/email", "Email draft", "Write an email about "], ["/caption", "Social captions", "Write a caption about "], ["/headline", "Headline ideas", "Give me headlines about "], ["/announce", "Launch announcement", "Write an announcement about "], ["/linkedin", "LinkedIn post", "Write a LinkedIn post about "], ["/polish", "Polish a draft", "Polish: "]] },
-    atlas: { name: "Atlas", tag: "Operations agent", icon: "🧭", color: "rgba(54,224,200,.22)", svg: "atlas", grad: "linear-gradient(135deg,#46e3a6,#138a66)", hello: "Give me your tasks or a goal and I will turn it into a plan, then add it to your Tasks.",
+    atlas: { name: "Atlas", tag: "Operations agent", icon: "atlas", color: "rgba(54,224,200,.22)", svg: "atlas", grad: "linear-gradient(135deg,#46e3a6,#138a66)", hello: "Give me your tasks or a goal and I will turn it into a plan, then add it to your Tasks.",
       sug: [["Plan my week", "Sorted by priority", "Plan my week: finish report, call client urgent, gym, fix website bug, prepare pitch deck"], ["Plan a project", "Launch for a bakery", "Plan a launch for my bakery"], ["Organize chores", "Home and errands", "Organize: groceries, laundry, pay bills, call mom, clean the desk"], ["Plan an event", "Team offsite", "Plan a team offsite"]],
       cmds: [["/week", "Schedule a list of tasks", "Plan my week: "], ["/plan", "Phase plan for a goal", "Plan "]] },
-    sage: { name: "Sage", tag: "Analyst agent", icon: "📊", color: "rgba(251,191,36,.2)", svg: "sage", grad: "linear-gradient(135deg,#93b6dc,#456b98)", hello: "Paste data as label and value pairs and I will find the trend, the outliers and what to do next.",
+    sage: { name: "Sage", tag: "Analyst agent", icon: "sage", color: "rgba(251,191,36,.2)", svg: "sage", grad: "linear-gradient(135deg,#93b6dc,#456b98)", hello: "Paste data as label and value pairs and I will find the trend, the outliers and what to do next.",
       sug: [["Analyze a CSV file", "Attach it with the paperclip", "How do I send you a CSV file?"], ["How to paste data", "The format I understand", "How should I paste my data?"]],
       cmds: [["/data", "Paste your own data", ""]] },
-    echo: { name: "Echo", tag: "Support agent", icon: "💬", color: "rgba(96,165,250,.22)", svg: "echo", grad: "linear-gradient(135deg,#a191f2,#5a49b5)", hello: "Paste a customer message and I will read the mood, set the priority and draft the reply.",
+    echo: { name: "Echo", tag: "Support agent", icon: "echo", color: "rgba(96,165,250,.22)", svg: "echo", grad: "linear-gradient(135deg,#a191f2,#5a49b5)", hello: "Paste a customer message and I will read the mood, set the priority and draft the reply.",
       sug: [["Angry customer", "Charged twice", "This is RIDICULOUS!! I was charged twice for my order and nobody answers my emails!!"], ["Pesan Bahasa Indonesia", "Paket belum sampai", "Halo kak, paket saya belum sampai juga padahal udah lama banget, kenapa ya? Tolong dicek dong"], ["Triage a pile", "Several tickets at once", "My package is late again and I need it for a gift\nI was charged twice this month, please fix this ASAP\nI cannot log in to my account since yesterday\nJust wanted to say I love the new update, thank you!\nWhere can I download my invoice?"], ["Bug report", "App keeps crashing", "Your app keeps crashing every time I open the camera. Please help."]],
       cmds: [["/reply", "Draft a reply", ""], ["/triage", "Paste tickets, one per line", ""]] },
-    nova: { name: "Nova", tag: "Creative agent", icon: "🎨", color: "rgba(163,230,53,.2)", svg: "nova", grad: "linear-gradient(135deg,#e597ad,#9a4a66)", hello: "I brainstorm names, slogans, campaigns and logo ideas whenever you feel stuck.",
+    nova: { name: "Nova", tag: "Creative agent", icon: "nova", color: "rgba(163,230,53,.2)", svg: "nova", grad: "linear-gradient(135deg,#e597ad,#9a4a66)", hello: "I brainstorm names, slogans, campaigns and logo ideas whenever you feel stuck.",
       sug: [["Name my brand", "Coffee subscription", "Name my coffee subscription brand"], ["Campaign ideas", "For a fitness app", "Campaign ideas for a fitness app"], ["Slogans", "For a cozy bakery", "Slogan ideas for a cozy bakery"], ["Design a logo", "Made as a real image", "Design a minimalist logo for a travel app called Wander"]],
       cmds: [["/names", "Name ideas", "Name ideas for "], ["/slogan", "Slogan ideas", "Slogan ideas for "], ["/campaign", "Campaign concepts", "Campaign ideas for "], ["/logo", "Logo concepts", "Logo ideas for "]] },
   };
@@ -35,7 +35,7 @@
   function icon(name, cls = "") { return `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`; }
   const avatar = (a, cls = "av") => a.svg
     ? `<span class="${cls} av-svg" style="background:${a.grad || a.color}">${icon(a.svg)}</span>`
-    : `<span class="${cls}" style="background:${a.color}">${a.icon}</span>`;
+    : `<span class="${cls} av-svg" style="background:${a.color}">${icon(iconName(a.icon))}</span>`;
   const BUILTIN_IDS = Object.keys(AGENTS);
 
   // ---------- State ----------
@@ -243,7 +243,7 @@
     $("#thread").classList.toggle("settled", !firstPaint);
     $("#thread").innerHTML = msgs.map((m, i) => {
       if (m.role === "user" && m.file && (m.file.kind === "pdf" || m.file.kind === "image")) { lastUser = "\u0000file"; const th = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.file.thumb || "") ? m.file.thumb : ""; return `<div class="msg user"><div class="bubble att"><div class="att-file">${th ? `<img class="att-img" src="${th}" alt="" />` : `<span class="att-ico">${icon(m.file.kind === "pdf" ? "file" : "image")}</span>`}<span><b>${esc(m.file.name)}</b><small>${m.file.kind === "pdf" ? "PDF document" : "Image"}</small></span></div>${m.text ? `<div class="att-q">${esc(m.text)}</div>` : ""}</div></div>`; }
-      if (m.role === "user" && m.file) { lastUser = ""; return `<div class="msg user"><div class="bubble file"><span class="fi">${m.file.kind === "data" ? "📊" : "📄"}</span><span><b>${esc(m.file.name)}</b><small>${m.file.kind === "data" ? "Data file" : "Text file"}</small></span></div></div>`; }
+      if (m.role === "user" && m.file) { lastUser = ""; return `<div class="msg user"><div class="bubble file"><span class="fi">${icon(m.file.kind === "data" ? "grid" : "file")}</span><span><b>${esc(m.file.name)}</b><small>${m.file.kind === "data" ? "Data file" : "Text file"}</small></span></div></div>`; }
       if (m.role === "user" && m.task) { lastUser = ""; return `<div class="msg user"><div class="bubble task-goal"><span class="tg">${icon(m.mode === "deep" ? "layers" : "target")} ${m.mode === "deep" ? "Deep research" : "Task"}</span>${esc(m.text)}</div></div>`; }
       if (m.role === "user") { lastUser = m.text; const canEdit = i === lastUserIdx && !busy && !m.task; return `<div class="msg user" data-id="${m.id}">${canEdit ? `<button class="u-edit" data-uedit title="Edit and resend" aria-label="Edit your message">${icon("edit")}</button>` : ""}<div class="bubble">${esc(m.text)}</div></div>`; }
       return botHtml(m, a, i === lastBot && !busy, lastUser);
@@ -776,7 +776,7 @@
   const HISTORY_MAX = 40;
   function convTitle(msgs) {
     const u = msgs.find((m) => m.role === "user");
-    const t = u ? (u.text && !/^📎/.test(u.text) ? u.text : (u.file && u.file.name) || u.text || "") : "";
+    const t = u ? (u.text && !/^(\u{1F4CE}|Attached )/u.test(u.text) ? u.text : (u.file && u.file.name) || u.text || "") : "";
     return (t.replace(/\s+/g, " ").trim() || "Conversation").slice(0, 80);
   }
   function archiveChat(agentId) {
@@ -855,7 +855,7 @@
       const done = state.tasks.filter((t) => t.done).length, total = state.tasks.length;
       body.innerHTML = `<form class="task-add" id="taskForm"><input id="taskInput" placeholder="Add a task…" autocomplete="off" /><button>Add</button></form>
         ${total ? `<div class="progress"><i style="width:${(done / total) * 100}%"></i></div>` : ""}
-        ${total ? state.tasks.map((t) => `<label class="task ${t.done ? "done" : ""}" data-tid="${t.id}"><input type="checkbox" ${t.done ? "checked" : ""} /><span>${esc(t.text)}</span><button type="button" class="x" data-del aria-label="Delete task">${icon("x")}</button></label>`).join("") : `<div class="ws-empty"><span class="e">✓</span>Ask Atlas to plan your week and tasks will appear here.</div>`}
+        ${total ? state.tasks.map((t) => `<label class="task ${t.done ? "done" : ""}" data-tid="${t.id}"><input type="checkbox" ${t.done ? "checked" : ""} /><span>${esc(t.text)}</span><button type="button" class="x" data-del aria-label="Delete task">${icon("x")}</button></label>`).join("") : `<div class="ws-empty"><span class="e">${icon("check")}</span>Ask Atlas to plan your week and tasks will appear here.</div>`}
         ${total ? `<div class="task-foot"><span>${cap(numWord(done))} of ${numWord(total)} done</span>${done ? `<button type="button" data-clear>Clear completed</button>` : ""}</div>` : ""}`;
     }
   }
@@ -890,7 +890,7 @@
     const row = e.target.closest(".task"); if (!row) return;
     const t = state.tasks.find((x) => x.id === row.dataset.tid); if (!t) return;
     t.done = e.target.checked; t.doneAt = t.done ? Date.now() : null; save(); renderWs();
-    if (t.done && state.tasks.every((x) => x.done)) toast("Everything done. Nice work! 🎉");
+    if (t.done && state.tasks.every((x) => x.done)) toast("Everything done. Nice work!");
   });
   $("#wsBody").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -982,26 +982,27 @@
     scout: "Research and summaries", quill: "Writing and copy", atlas: "Plans and schedules",
     sage: "Data analysis", echo: "Customer replies", nova: "Ideas and names",
   };
-  const ICONS = ["🤖", "📈", "☕", "📚", "📣", "💪", "🍳", "🎧", "🛍️", "✈️", "🏡", "🧠", "🎓", "🌱", "💼", "🎮", "🐾", "💡", "🧾", "🩺", "🎬", "🚀", "🌙", "🧩", "🔥"];
+  const ICONS = ["sparkle", "scout", "quill", "atlas", "sage", "echo", "nova", "target", "layers", "globe", "calc", "file", "search", "star", "image", "cloud", "grid", "command", "share", "edit"];
+  const iconName = (v) => (ICONS.includes(v) ? v : "sparkle");
   const COLORS = ["#46e3a6", "#4cc3d4", "#a191f2", "#f2b45a", "#93b6dc", "#e597ad", "#9cc58a", "#d98b5f"];
   const TONES = { friendly: "Friendly", professional: "Professional", playful: "Playful", bold: "Bold" };
   const TONE_OPENERS = {
-    friendly: ["Happy to help! 😊", "Sure thing!", "Of course, here you go."],
+    friendly: ["Happy to help!", "Sure thing!", "Of course, here you go."],
     professional: ["Certainly.", "Here is what I prepared.", "Please find the details below."],
-    playful: ["Ooh, fun one! ✨", "Love this! 🎉", "Let's go! 🚀"],
+    playful: ["Ooh, fun one!", "Love this!", "Let's go!"],
     bold: ["Here's the move.", "No fluff. Here it is.", "Straight to it."],
   };
   const TEMPLATES = [
-    { label: "☕ Coffee shop helper", name: "Coffee Corner", tag: "Answers customer questions", icon: "☕", color: "#d98b5f", skill: "echo", tone: "friendly", focus: "our coffee shop", signature: "The Coffee Corner team",
+    { label: "Coffee shop helper", name: "Coffee Corner", tag: "Answers customer questions", icon: "echo", color: "#d98b5f", skill: "echo", tone: "friendly", focus: "our coffee shop", signature: "The Coffee Corner team",
       greeting: "Hi! Ask me about our menu, opening hours or your order.", starters: ["What time do you open?", "Do you have oat milk?", "My order was wrong and I am upset!!"],
       knowledge: [{ q: "open opening hours time close buka jam tutup", a: "We are open every day from early morning until late in the evening. On weekends we open a little later." }, { q: "oat milk vegan dairy free almond soy susu", a: "Yes! We have oat, almond and soy milk, and switching is free." }, { q: "wifi internet work laptop", a: "Free wifi for everyone, plus plenty of power outlets by the window seats." }] },
-    { label: "📚 Study buddy", name: "Study Buddy", tag: "Summarizes your notes", icon: "📚", color: "#93b6dc", skill: "scout", tone: "playful", focus: "my biology class", signature: "",
+    { label: "Study buddy", name: "Study Buddy", tag: "Summarizes your notes", icon: "file", color: "#93b6dc", skill: "scout", tone: "playful", focus: "my biology class", signature: "",
       greeting: "Paste your notes and I will turn them into key points you can actually remember.", starters: ["Research photosynthesis", "Research the human immune system"], knowledge: [{ q: "exam tips study how to learn", a: "Study in short focused blocks, test yourself instead of rereading, and sleep well before the exam. Your brain saves memories while you sleep." }] },
-    { label: "📣 Social media manager", name: "Hype", tag: "Posts that get noticed", icon: "📣", color: "#e597ad", skill: "quill", tone: "bold", focus: "our new menu", signature: "",
+    { label: "Social media manager", name: "Hype", tag: "Posts that get noticed", icon: "quill", color: "#e597ad", skill: "quill", tone: "bold", focus: "our new menu", signature: "",
       greeting: "Tell me what you are launching and I will write posts people actually stop for.", starters: ["Write a tweet about our new menu", "Write a caption about weekend vibes", "Give me headlines about our summer sale"], knowledge: [] },
-    { label: "💪 Fitness coach", name: "Coach Kai", tag: "Plans your training week", icon: "💪", color: "#9cc58a", skill: "atlas", tone: "friendly", focus: "my fitness routine", signature: "Coach Kai",
+    { label: "Fitness coach", name: "Coach Kai", tag: "Plans your training week", icon: "target", color: "#9cc58a", skill: "atlas", tone: "friendly", focus: "my fitness routine", signature: "Coach Kai",
       greeting: "Give me your workouts for the week and I will build you a balanced plan.", starters: ["Plan my week: run, yoga, strength training, rest, swim", "Plan a beginner workout routine"], knowledge: [{ q: "rest day recovery sore muscles", a: "Rest days are when you actually get stronger. Sleep well, stretch lightly and keep moving a little." }] },
-    { label: "📈 Trading plan coach", name: "Trade Mentor", tag: "Checks trades against your own plan", icon: "📈", color: "#46e3a6", skill: "sage", tone: "professional", focus: "my trading plan", signature: "",
+    { label: "Trading plan coach", name: "Trade Mentor", tag: "Checks trades against your own plan", icon: "sage", color: "#46e3a6", skill: "sage", tone: "professional", focus: "my trading plan", signature: "",
       greeting: "Add your trading plan, risk rules and journal as documents. I check trade ideas against your own rules and review your trades. I never give buy or sell signals.",
       starters: ["Does this trade follow my plan?", "What is my maximum risk per trade?", "Review the trades in my journal", "Which mistakes do I repeat most?"],
       knowledge: [{ q: "signal buy sell should i buy tip prediction", a: "I do not give buy or sell signals or price predictions. Tell me the setup you are looking at and I will check it against the rules in your own trading plan." },
@@ -1016,7 +1017,7 @@
     const starters = (c.starters || []).filter(Boolean);
     return {
       custom: true, id: c.id, skill: base === AGENTS[c.skill] ? c.skill : "scout",
-      name: c.name, tag: c.tag || skillInfo(c.skill) || "Custom agent", icon: c.icon || "🤖", color: hexBg(c.color), solid: c.color,
+      name: c.name, tag: c.tag || skillInfo(c.skill) || "Custom agent", icon: iconName(c.icon), color: hexBg(c.color), solid: c.color,
       hello: c.greeting || `I'm ${c.name}. ${base.hello}`,
       sug: starters.length ? starters.slice(0, 4).map((s) => [s.length > 34 ? s.slice(0, 33) + "…" : s, "Starter prompt", s]) : base.sug,
       cmds: base.cmds, def: c,
@@ -1183,7 +1184,7 @@
 
   // ---------- Builder UI ----------
   let draft = null, editingId = null;
-  const blank = () => ({ name: "", tag: "", icon: "🤖", color: COLORS[0], skill: "echo", tone: "friendly", focus: "", greeting: "", signature: "", starters: [], knowledge: [], docs: [] });
+  const blank = () => ({ name: "", tag: "", icon: "sparkle", color: COLORS[0], skill: "echo", tone: "friendly", focus: "", greeting: "", signature: "", starters: [], knowledge: [], docs: [] });
   const F = () => $("#bForm");
 
   function openBuilder(id) {
@@ -1210,7 +1211,7 @@
     renderPickers(); renderKnowledge(); renderDocs(); renderPreview();
   }
   function renderPickers() {
-    $("#bIcons").innerHTML = ICONS.map((i) => `<button type="button" class="${draft.icon === i ? "sel" : ""}" data-icon="${i}">${i}</button>`).join("");
+    $("#bIcons").innerHTML = ICONS.map((i) => `<button type="button" class="${draft.icon === i ? "sel" : ""}" data-icon="${i}" aria-label="${i} icon">${icon(i)}</button>`).join("");
     $("#bColors").innerHTML = COLORS.map((c) => `<button type="button" class="${draft.color === c ? "sel" : ""}" data-color="${c}" style="background:${c};color:${c}" aria-label="Color"></button>`).join("");
     $("#bSkills").innerHTML = BUILTIN_IDS.map((id) => `<button type="button" class="b-skill ${draft.skill === id ? "sel" : ""}" data-skill="${id}">${avatar(AGENTS[id])}<span><b>Like ${AGENTS[id].name}</b><small>${SKILL_INFO[id]}</small></span></button>`).join("");
     $("#bTones").innerHTML = Object.entries(TONES).map(([k, v]) => `<button type="button" class="${draft.tone === k ? "sel" : ""}" data-tone="${k}">${v}</button>`).join("");
@@ -1235,7 +1236,7 @@
   function renderPreview(testMsg) {
     const c = { ...draft, id: "preview", name: draft.name || "Your agent" };
     const a = buildAgent(c);
-    $("#pvCard").innerHTML = `<div class="big" style="background:${a.color}">${a.icon}</div><h3>${esc(a.name)}</h3><p>${esc(a.tag)}</p>
+    $("#pvCard").innerHTML = `<div class="big av-svg" style="background:${a.color}">${icon(iconName(a.icon))}</div><h3>${esc(a.name)}</h3><p>${esc(a.tag)}</p>
       <div class="pv-meta"><span>Brain: ${AGENTS[c.skill].name}</span><span>${TONES[c.tone]}</span>${(c.knowledge || []).filter((k) => k.q && k.a).length ? `<span>Has knowledge</span>` : ""}${(c.docs || []).length ? `<span>${cap(numWord(c.docs.length))} document${c.docs.length === 1 ? "" : "s"}</span>` : ""}</div>`;
     let html = `<div class="pv-bubble">${esc(a.hello)}</div><div class="pv-starters">${a.sug.slice(0, 3).map((s) => `<button type="button" data-pvtry="${esc(s[2])}">${esc(s[0])}</button>`).join("")}</div>`;
     if (testMsg) {
@@ -1287,7 +1288,7 @@
       const id = "c_" + uid();
       state.custom.push({ ...draft, id, ts: Date.now() });
       editingId = id;
-      toast(`${draft.name} is ready. Say hi! 👋`);
+      toast(`${draft.name} is ready. Say hi!`);
     }
     const id = editingId;
     syncCustom(); save(); closeBuilder(); setView("chat", id);
@@ -1500,7 +1501,7 @@
     if (meta.userId !== Cloud.user.id) {
       // This device has never synced with this account: merge both sides, then upload the result.
       applyCloud(mergeStates(cloudData(), data.data || {}));
-      toast("Signed in. Your data is now synced ☁");
+      toast("Signed in. Your data is now synced");
       return push();
     }
     if (cloudAt > (meta.syncedAt || 0) + 500) {
@@ -1606,7 +1607,7 @@
     else if (accMode === "forgot") res = await Cloud.sb.auth.resetPasswordForEmail(email, { redirectTo: back });
     else res = await Cloud.sb.auth.updateUser({ password });
     if (res.error) { accMsg = { ok: false, text: friendly(res.error) }; return renderAccount(); }
-    if (accMode === "signin") { accMode = "account"; accMsg = null; renderAccount(); toast("Signed in ☁"); return; }
+    if (accMode === "signin") { accMode = "account"; accMsg = null; renderAccount(); toast("Signed in"); return; }
     if (accMode === "signup") {
       if (res.data.session) { accMode = "account"; accMsg = null; renderAccount(); return; }
       accMode = "signin"; accMsg = { ok: true, text: `Almost done! We sent a confirmation link to ${email}. Open it, then sign in here.` }; return renderAccount();
@@ -1747,9 +1748,9 @@
     const kind = DATA_EXT.test(file.name) || looksLikeData(content) ? "data" : "text";
     const skill = skillOf(state.agent);
     if (isPaused(state.agent)) return toast(`${AGENTS[state.agent].name} is paused. Resume it first.`);
-    if (kind === "data" && skill !== "sage") { setView("chat", "sage"); toast("Data files go to Sage, so I switched you over 📊"); }
-    else if (kind === "text" && skill === "sage") { setView("chat", "scout"); toast("Switched to Scout to read your text 📄"); }
-    send(`📎 ${file.name}`, { file: { name: file.name.slice(0, 80), kind, content: content.slice(0, 50000) } });
+    if (kind === "data" && skill !== "sage") { setView("chat", "sage"); toast("Data files go to Sage, so I switched you over"); }
+    else if (kind === "text" && skill === "sage") { setView("chat", "scout"); toast("Switched to Scout to read your text"); }
+    send(`Attached ${file.name}`, { file: { name: file.name.slice(0, 80), kind, content: content.slice(0, 50000) } });
   }
   $("#attachBtn").addEventListener("click", () => $("#attachFile").click());
   $("#attachFile").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; handleFile(f); });
@@ -1801,7 +1802,7 @@
     const a = cardAgent;
     const color = a.custom ? (a.solid || "#46e3a6") : SOLID[cardAgent.id] || "#46e3a6";
     roundRect(ctx, P, P, 104, 104, 28); ctx.fillStyle = color + "40"; ctx.fill();
-    ctx.font = "58px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(a.icon, P + 52, P + 56);
+    ctx.font = '700 54px "Space Grotesk", Inter, sans-serif'; ctx.fillStyle = color; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText((a.name || "N").charAt(0).toUpperCase(), P + 52, P + 56);
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
     ctx.fillStyle = S.text; ctx.font = '600 46px "Space Grotesk", Inter, sans-serif'; ctx.fillText(a.name, P + 132, P + 48);
     ctx.fillStyle = S.muted; ctx.font = "400 28px Inter, sans-serif"; ctx.fillText(a.tag, P + 132, P + 90);
@@ -1848,7 +1849,7 @@
     // Footer
     ctx.fillStyle = S.line; ctx.fillRect(P, footerY - 44, maxW, 2);
     ctx.fillStyle = S.muted; ctx.font = "500 26px Inter, sans-serif"; ctx.fillText("Made with Nexa Studio", P, footerY);
-    ctx.textAlign = "right"; ctx.fillStyle = color; ctx.font = '600 30px "Space Grotesk", Inter, sans-serif'; ctx.fillText("✦ Nexa", W - P, footerY); ctx.textAlign = "left";
+    ctx.textAlign = "right"; ctx.fillStyle = color; ctx.font = '600 30px "Space Grotesk", Inter, sans-serif'; ctx.fillText("Nexa", W - P, footerY); ctx.textAlign = "left";
   }
   function openCard(m, agentId) {
     cardMsg = m; cardAgent = { ...AGENTS[agentId], id: agentId };
@@ -1863,7 +1864,7 @@
     const slug = cardAgent.name.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "") || "nexa";
     const el = Object.assign(document.createElement("a"), { href: url, download: `nexa-${slug}-${cardFmt}.png` });
     document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast("Image downloaded 🖼");
+    toast("Image downloaded");
   });
   $("#cardCopy").addEventListener("click", async () => {
     try { const blob = await cardBlob(); await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("Image copied. Paste it anywhere!"); }
@@ -1873,7 +1874,7 @@
   // ---------- Install as an app ----------
   let installPrompt = null;
   addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; $("#installBtn").hidden = false; });
-  addEventListener("appinstalled", () => { installPrompt = null; $("#installBtn").hidden = true; toast("Nexa is installed. Find it with your other apps 🎉"); });
+  addEventListener("appinstalled", () => { installPrompt = null; $("#installBtn").hidden = true; toast("Nexa is installed. Find it with your other apps"); });
   $("#installBtn").addEventListener("click", async () => {
     if (!installPrompt) return;
     installPrompt.prompt();
@@ -1913,13 +1914,13 @@
       line = line
         .replace(/^>\s?/, "").replace(/^[-*•]\s+/, "")
         .replace(/\*\*(.+?)\*\*/g, "$1").replace(/\x60([^\x60]+)\x60/g, "$1")
-        .replace(/🔥/g, ", priority").replace(/🔴/g, "").replace(/🟡/g, "").replace(/🟢/g, "")
+        .replace(/\p{Extended_Pictographic}\uFE0F?/gu, "")
         .replace(/(^|\s)#([A-Za-zÀ-ÿ][\wÀ-ÿ]*)/g, "$1hashtag $2")
         .replace(/\[your name\]/gi, "your name")
         .replace(/https?:\/\/\S+/g, "a link")
         .replace(/\s*·\s*/g, ", ")
         .replace(/\s+[—–]\s+/g, ", ").replace(/^[—–]\s*/, "")
-        .replace(/[→←↑↓⤓⤴⤒✦☆★✓✕▾▸▍■⧉]/g, "")
+        .replace(/[\u2190-\u21FF\u2900-\u297F\u2605\u2606\u2713\u2715\u2726\u25BE\u25B8\u258D\u25A0\u29C9]/g, "")
         .replace(/[\p{Extended_Pictographic}️‍]/gu, "")
         .replace(/[_*]/g, " ")
         .replace(/\s+([,.!?;:])/g, "$1").replace(/,\s*,/g, ",")
@@ -2058,7 +2059,7 @@
     if (!name) return null;
     return {
       name, tag: str(src.tag, 40),
-      icon: ICONS.includes(src.icon) ? src.icon : "🤖",
+      icon: iconName(src.icon),
       color: /^#[0-9a-f]{6}$/i.test(src.color || "") ? src.color : COLORS[0],
       skill: BUILTIN_IDS.includes(src.skill) ? src.skill : "scout",
       tone: TONES[src.tone] ? src.tone : "friendly",
@@ -2082,7 +2083,7 @@
   }
   function shareCardHtml(c) {
     const a = buildAgent({ ...c, id: "card" });
-    return `<div class="big" style="background:${a.color}">${esc(a.icon)}</div><div style="min-width:0"><h4>${esc(a.name)}</h4><p>${esc(a.tag)}</p>
+    return `<div class="big av-svg" style="background:${a.color}">${icon(iconName(a.icon))}</div><div style="min-width:0"><h4>${esc(a.name)}</h4><p>${esc(a.tag)}</p>
       <div class="chips"><span>Brain: ${AGENTS[c.skill].name}</span><span>${TONES[c.tone]}</span>${c.knowledge.length ? `<span>Has knowledge</span>` : ""}${c.starters.length ? `<span>Starter prompts</span>` : ""}</div>
       <div class="greet">“${esc(a.hello)}”</div></div>`;
   }
@@ -2121,7 +2122,7 @@
     const id = "c_" + uid();
     state.custom.push({ ...def, name: name.slice(0, 40), id, ts: Date.now(), imported: true });
     syncCustom(); save(); setView("chat", id);
-    toast(`${name} was added to your agents 🎉`);
+    toast(`${name} was added to your agents`);
   }
   $("#copyLink").addEventListener("click", () => copy($("#shareLink").value));
   $("#downloadAgent").addEventListener("click", () => {
@@ -2181,7 +2182,7 @@
     const last = tourStep === TOUR.length - 1;
     card.innerHTML = `<div class="step">Step ${numWord(tourStep + 1)} of ${numWord(TOUR.length)}</div><h4>${title}</h4><p>${text}</p>
       <div class="row"><div class="dots">${TOUR.map((_, i) => `<i class="${i === tourStep ? "on" : ""}"></i>`).join("")}</div>
-      ${last ? "" : `<button class="skip" data-tour="skip">Skip</button>`}<button class="next" data-tour="next">${last ? "Let's go ✦" : "Next →"}</button></div>`;
+      ${last ? "" : `<button class="skip" data-tour="skip">Skip</button>`}<button class="next" data-tour="next">${last ? "Let's go" : "Next"}</button></div>`;
     const cw = card.offsetWidth || 320, ch = card.offsetHeight || 180;
     let left, top;
     if (r.right + 16 + cw < innerWidth) { left = r.right + 16; top = r.top + Math.min(r.height, 300) / 2 - ch / 2; }

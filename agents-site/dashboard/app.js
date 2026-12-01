@@ -6,12 +6,12 @@
   const SETTINGS_KEY = "nexa-console-settings";
 
   const BUILTIN = {
-    scout: { name: "Scout", tag: "Research agent", icon: "🔭", color: "#4cc3d4", svg: "scout", grad: "linear-gradient(135deg,#4cc3d4,#1b6e85)" },
-    quill: { name: "Quill", tag: "Writing agent", icon: "✍️", color: "#f2b45a", svg: "quill", grad: "linear-gradient(135deg,#f2b45a,#b36a28)" },
-    atlas: { name: "Atlas", tag: "Operations agent", icon: "🧭", color: "#46e3a6", svg: "atlas", grad: "linear-gradient(135deg,#46e3a6,#138a66)" },
-    sage: { name: "Sage", tag: "Analyst agent", icon: "📊", color: "#93b6dc", svg: "sage", grad: "linear-gradient(135deg,#93b6dc,#456b98)" },
-    echo: { name: "Echo", tag: "Support agent", icon: "💬", color: "#a191f2", svg: "echo", grad: "linear-gradient(135deg,#a191f2,#5a49b5)" },
-    nova: { name: "Nova", tag: "Creative agent", icon: "🎨", color: "#e597ad", svg: "nova", grad: "linear-gradient(135deg,#e597ad,#9a4a66)" },
+    scout: { name: "Scout", tag: "Research agent", icon: "scout", color: "#4cc3d4", svg: "scout", grad: "linear-gradient(135deg,#4cc3d4,#1b6e85)" },
+    quill: { name: "Quill", tag: "Writing agent", icon: "quill", color: "#f2b45a", svg: "quill", grad: "linear-gradient(135deg,#f2b45a,#b36a28)" },
+    atlas: { name: "Atlas", tag: "Operations agent", icon: "atlas", color: "#46e3a6", svg: "atlas", grad: "linear-gradient(135deg,#46e3a6,#138a66)" },
+    sage: { name: "Sage", tag: "Analyst agent", icon: "sage", color: "#93b6dc", svg: "sage", grad: "linear-gradient(135deg,#93b6dc,#456b98)" },
+    echo: { name: "Echo", tag: "Support agent", icon: "echo", color: "#a191f2", svg: "echo", grad: "linear-gradient(135deg,#a191f2,#5a49b5)" },
+    nova: { name: "Nova", tag: "Creative agent", icon: "nova", color: "#e597ad", svg: "nova", grad: "linear-gradient(135deg,#e597ad,#9a4a66)" },
   };
   // Built-in agents plus the ones created in Studio's Agent Builder.
   let AGENTS = { ...BUILTIN }, IDS = Object.keys(AGENTS);
@@ -20,7 +20,7 @@
     AGENTS = { ...BUILTIN };
     for (const c of Array.isArray(S.custom) ? S.custom : []) {
       if (!c || !c.id) continue;
-      AGENTS[c.id] = { name: clean(c.name) || "Custom agent", tag: clean(c.tag) || "Custom agent", icon: clean(c.icon) || "🤖", color: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : "#46e3a6", custom: true, skill: c.skill };
+      AGENTS[c.id] = { name: clean(c.name) || "Custom agent", tag: clean(c.tag) || "Custom agent", icon: "sparkle", svg: /^[a-z-]{2,12}$/.test(c.icon || "") ? c.icon : "sparkle", grad: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : "#46e3a6", color: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : "#46e3a6", custom: true, skill: c.skill };
     }
     IDS = Object.keys(AGENTS);
   }
@@ -172,7 +172,7 @@
   function feedItem(e) {
     const a = AGENTS[e.agent];
     return `<li><span class="dot" style="background:${KIND_COLOR[e.kind]}"></span>
-      ${a ? (a.svg ? `<span class="feed-av av-svg" style="background:${a.grad}">${icon(a.svg)}</span>` : `<span class="feed-av" style="background:${a.color}">${a.icon}</span>`) : `<span class="feed-av you">👤</span>`}
+      ${a ? (a.svg ? `<span class="feed-av av-svg" style="background:${a.grad}">${icon(a.svg)}</span>` : `<span class="feed-av" style="background:${a.color}">${a.icon}</span>`) : `<span class="feed-av you">${icon("sparkle")}</span>`}
       <div class="msg">${e.html}</div><span class="time">${ago(e.ts)}</span></li>`;
   }
   const emptyFeed = `<li class="empty-li">No activity yet. <a href="../agents.html" class="link">Start a chat in Studio</a></li>`;
@@ -207,7 +207,7 @@
       const a = AGENTS[t.agent];
       return `<li class="task-row ${t.done ? "done" : ""}" data-tid="${t.id}">
         <label><input type="checkbox" ${t.done ? "checked" : ""} /><span class="task-text">${esc(t.text)}</span></label>
-        <span class="task-src">${a ? `${a.icon} ${a.name}` : "👤 You"}</span>
+        <span class="task-src">${a ? a.name : "You"}</span>
         <span class="time">${t.ts ? ago(t.ts) : ""}</span>
         <button class="task-del" data-del title="Delete" aria-label="Delete task">${icon("x")}</button>
       </li>`;
@@ -221,7 +221,7 @@
     const a = data.agents.find((x) => x.id === openId);
     if (!a) return closeDrawer();
     const total = data.agents.reduce((s, x) => s + x.replies, 0);
-    $("#dName").innerHTML = `${a.icon} ${a.name}`;
+    $("#dName").textContent = a.name;
     $("#drawerBody").innerHTML = `
       <div style="display:flex;align-items:center;gap:12px">${avatar(a, 44)}<div>${badge(a.status)}<div class="muted" style="margin-top:6px">${a.tag}</div></div></div>
       <div class="kv">
@@ -235,11 +235,11 @@
       <div class="section-title">Recent requests</div>
       ${a.prompts.length ? `<ul class="prompt-list">${a.prompts.map((p) => `<li><span>${esc(clip(p.text.replace(/\s+/g, " "), 120))}</span><small>${ago(p.ts)}</small></li>`).join("")}</ul>` : `<p class="muted">Nothing asked yet.</p>`}
       <div class="section-title">Saved from ${a.name}</div>
-      ${a.saved.length ? `<div class="tags">${a.saved.slice(0, 8).map((s) => `<span class="tag">☆ ${esc(clip(s.title || firstLine(s.text), 40))}</span>`).join("")}</div>` : `<p class="muted">No saved items.</p>`}
+      ${a.saved.length ? `<div class="tags">${a.saved.slice(0, 8).map((s) => `<span class="tag">${esc(clip(s.title || firstLine(s.text), 40))}</span>`).join("")}</div>` : `<p class="muted">No saved items.</p>`}
       <div class="section-title">Actions</div>
       <div class="row-actions wrap">
         <a class="btn primary" href="${studioLink(a.id)}">Open in Studio</a>
-        ${a.custom ? `<a class="btn" href="../agents.html?agent=${a.id}&edit=${a.id}">✎ Edit agent</a>` : ""}
+        ${a.custom ? `<a class="btn" href="../agents.html?agent=${a.id}&edit=${a.id}">Edit agent</a>` : ""}
         <button class="btn" data-act="${a.paused ? "resume" : "pause"}" data-id="${a.id}">${a.paused ? "Resume" : "Pause"}</button>
         <button class="btn danger-ghost" data-act="clear" data-id="${a.id}" ${a.msgs.length ? "" : "disabled"}>Clear chat history</button>
       </div>`;

@@ -153,10 +153,10 @@
     }
     if (type === "tweet") {
       const opts2 = shuffle([
-        `Hot take: ${topic} is not the future. It is the present. The only question is who moves first. 🚀`,
+        `Hot take: ${topic} is not the future. It is the present. The only question is who moves first.`,
         `Spent the week thinking about ${topic}. Biggest lesson: start small, ship fast, listen harder.`,
-        `${T}, explained in one line: less busywork, more of what actually matters. ✨`,
-        `If ${topic} is not on your radar yet, consider this your sign. 👀`,
+        `${T}, explained in one line: less busywork, more of what actually matters.`,
+        `If ${topic} is not on your radar yet, consider this your sign.`,
         `Nobody talks about the quiet power of ${topic}. Let's change that.`,
         `The best thing about ${topic}? It rewards people who simply begin. Start today.`,
       ]).slice(0, 3);
@@ -170,11 +170,11 @@
       text = `**Subject:** ${subj}\n\n${hi}\n\n${body}\n\n${tone === "formal" ? "Kind regards" : "Cheers"},\n[Your name]`;
     } else if (type === "caption") {
       const caps = shuffle([
-        `Small moments, big energy. ${T} done right. ✨`,
-        `Plot twist: ${topic} just got a whole lot better. 👀`,
-        `Save this for later: your new favorite way to enjoy ${topic}. 📌`,
-        `Not just ${topic}. A whole mood. 🌙`,
-        `Tag someone who needs more ${topic} in their life. 💬`,
+        `Small moments, big energy. ${T} done right.`,
+        `Plot twist: ${topic} just got a whole lot better.`,
+        `Save this for later: your new favorite way to enjoy ${topic}.`,
+        `Not just ${topic}. A whole mood.`,
+        `Tag someone who needs more ${topic} in their life.`,
       ]).slice(0, 3);
       text = `**Caption options**\n\n${caps.map((c) => `> ${c}\n> ${(tags.length ? tags : ["#Nexa"]).join(" ")}`).join("\n\n")}`;
     } else if (type === "headline") {
@@ -184,9 +184,9 @@
       ]).slice(0, 5);
       text = `**Headline options**\n\n${hs.map((h) => `- ${h}`).join("\n")}`;
     } else if (type === "announcement") {
-      text = `**Announcement draft**\n\n**Introducing ${T}** 🎉\n\nToday we are excited to share something we have been building with a lot of care: ${topic}.\n\nIt was made for people who want great results without the usual friction. It is simple to start, it fits the way you already work, and it keeps getting better.\n\n**What you get**\n- A faster way to get started\n- Less manual work every single week\n- Results you can actually see and share\n\nTry it today and tell us what you think. We are listening. 💬`;
+      text = `**Announcement draft**\n\n**Introducing ${T}**\n\nToday we are excited to share something we have been building with a lot of care: ${topic}.\n\nIt was made for people who want great results without the usual friction. It is simple to start, it fits the way you already work, and it keeps getting better.\n\n**What you get**\n- A faster way to get started\n- Less manual work every single week\n- Results you can actually see and share\n\nTry it today and tell us what you think. We are listening.`;
     } else {
-      text = `**LinkedIn post**\n\nA lesson I keep relearning about ${topic}:\n\nThe teams that win are rarely the ones with the biggest plan. They are the ones who start, learn fast and keep showing up.\n\nWhat I am doing differently this month:\n- Starting smaller than feels comfortable\n- Sharing progress earlier\n- Asking for feedback before it is perfect\n\nWhat is one thing you would add? 👇`;
+      text = `**LinkedIn post**\n\nA lesson I keep relearning about ${topic}:\n\nThe teams that win are rarely the ones with the biggest plan. They are the ones who start, learn fast and keep showing up.\n\nWhat I am doing differently this month:\n- Starting smaller than feels comfortable\n- Sharing progress earlier\n- Asking for feedback before it is perfect\n\nWhat is one thing you would add?`;
     }
     return { steps: ["Reading the brief", `Setting the tone: ${tone}`, "Drafting options", "Polishing the wording"], text };
   }
@@ -210,7 +210,7 @@
         const day = DAYS[Math.floor(i / slots.length) % DAYS.length];
         const slot = slots[i % slots.length];
         if (i % slots.length === 0) lines.push(`\n**${day}**`);
-        lines.push(`- ${slot}: ${r.t}${r.hi ? " 🔥" : ""}`);
+        lines.push(`- ${slot}: ${r.t}${r.hi ? " (priority)" : ""}`);
       });
       const tips = shuffle([
         "Protect your mornings for deep work and batch meetings in the afternoon.",
@@ -220,7 +220,7 @@
       ]).slice(0, 2);
       return {
         steps: ["Reading your tasks", "Ranking by priority", "Building the schedule", "Syncing to your Tasks panel"],
-        text: `**Your week, organized**${lines.join("\n")}\n\n**Tips**\n${tips.map((t) => `- ${t}`).join("\n")}\n\n🔥 marks priority items. I added every task to your **Tasks** panel.`,
+        text: `**Your week, organized**${lines.join("\n")}\n\n**Tips**\n${tips.map((t) => `- ${t}`).join("\n")}\n\nPriority items are marked. I added every task to your **Tasks** panel.`,
         tasks: ranked.map((r) => r.t),
       };
     }
@@ -275,7 +275,7 @@
     const first = vals.slice(0, half).reduce((a, b) => a + b, 0) / half;
     const second = vals.slice(half).reduce((a, b) => a + b, 0) / (vals.length - half);
     const ch = first === 0 ? 0 : (second - first) / Math.abs(first);
-    const trend = ch > 0.25 ? "rising sharply 📈" : ch > 0.05 ? "rising steadily 📈" : ch < -0.25 ? "falling sharply 📉" : ch < -0.05 ? "slowly declining 📉" : "mostly flat ➖";
+    const trend = ch > 0.25 ? "rising sharply" : ch > 0.05 ? "rising steadily" : ch < -0.25 ? "falling sharply" : ch < -0.05 ? "slowly declining" : "mostly flat";
     const cv = mean ? sd / Math.abs(mean) : 0;
     const vol = cv < 0.12 ? "very steady" : cv < 0.3 ? "a little bumpy" : "quite volatile";
     let jumpI = 1, jump = -Infinity;
@@ -314,7 +314,7 @@
     const urgent = angry || /\b(urgent|asap|immediately|segera|sekarang)\b/.test(low) ||
       (cat === "Billing" && /\b(charged|twice|double|dua kali|terpotong)\b/.test(low));
     const priority = urgent ? "High" : cat === "General" ? "Low" : "Normal";
-    const mood = angry ? "Frustrated 😤" : /\b(thanks|thank you|love|great|makasih|terima kasih|mantap)\b/.test(low) ? "Happy 😊" : "Neutral 🙂";
+    const mood = angry ? "Frustrated" : /\b(thanks|thank you|love|great|makasih|terima kasih|mantap)\b/.test(low) ? "Happy" : "Neutral";
     return { cat, priority, mood, angry, indo: isIndo(msg) };
   }
   const REPLY = {
@@ -356,10 +356,10 @@
     const lines = input.split(/\n+/).map((l) => l.trim()).filter((l) => l.split(/\s+/).length >= 3);
     if (lines.length >= 3) {
       const rows = lines.map((l) => ({ l, ...echoOne(l) })).sort((a, b) => ["High", "Normal", "Low"].indexOf(a.priority) - ["High", "Normal", "Low"].indexOf(b.priority));
-      const icon = { High: "🔴", Normal: "🟡", Low: "🟢" };
+      const icon = { High: "", Normal: "", Low: "" };
       return {
         steps: ["Reading every ticket", "Detecting intent and mood", "Sorting by priority"],
-        text: `**Triage board**\n\n${rows.map((r) => `- ${icon[r.priority]} **${r.priority}** · ${r.cat} · ${r.mood}\n  ${noDigits(r.l).slice(0, 110)}`).join("\n")}\n\n${rows.some((r) => r.priority === "High") ? "Handle the 🔴 tickets first." : "Nothing is on fire right now. 🎉"} Send me any single message and I will draft the reply.`,
+        text: `**Triage board**\n\n${rows.map((r) => `- ${icon[r.priority]} **${r.priority}** · ${r.cat} · ${r.mood}\n  ${noDigits(r.l).slice(0, 110)}`).join("\n")}\n\n${rows.some((r) => r.priority === "High") ? "Handle the tickets first." : "Nothing is on fire right now."} Send me any single message and I will draft the reply.`,
       };
     }
     if (input.split(/\s+/).length < 5 || /^(answer|reply|triage|balas|jawab)\b/i.test(input) && input.split(/\s+/).length < 6) {

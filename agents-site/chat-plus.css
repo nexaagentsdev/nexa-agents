@@ -165,3 +165,13 @@
 .gen-img:hover img { transform: scale(1.02); }
 .gen-img figcaption { display: flex; gap: 6px; padding: 8px; border-top: 1px solid rgba(255,255,255,.07); }
 .gen-img figcaption .act { text-decoration: none; }
+
+/* Line icons replace the old emoji in the agent builder and agent cards */
+.b-icons button { display: inline-grid; place-items: center; color: var(--muted); }
+.b-icons button .i { width: 18px; height: 18px; }
+.b-icons button.sel { color: var(--text); }
+.pv-card .big.av-svg, .share-card .big.av-svg { color: #fff; }
+.pv-card .big.av-svg .i { width: 28px; height: 28px; }
+.share-card .big.av-svg .i { width: 24px; height: 24px; }
+.bubble.file .fi { color: inherit; }
+.bubble.file .fi .i { width: 18px; height: 18px; }

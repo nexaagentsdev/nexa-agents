@@ -335,7 +335,7 @@
             </ul>
             <div class="demo-out" id="demoOut"></div>
           </div>
-          <div class="float f2">☆ Saved to your workspace</div>
+          <div class="float f2">Saved to your workspace</div>
         </div>
       </div>
 
@@ -388,12 +388,12 @@
           <p>Every agent is great at one job. Pick the one you need and it gets to work right away.</p>
         </div>
         <div class="bento">
-          <a href="agents.html?agent=scout" class="tile t-wide c-lilac reveal"><span class="go">↗</span><div class="emo mark" style="background:linear-gradient(135deg,#4cc3d4,#1b6e85)"><svg class="i"><use href="#i-scout"/></svg></div><h3>Scout</h3><p>Researches any topic, market or competitor and returns a clear, sourced brief.</p></a>
-          <a href="agents.html?agent=quill" class="tile t-narrow c-sun reveal"><span class="go">↗</span><div class="emo mark" style="background:linear-gradient(135deg,#f2b45a,#b36a28)"><svg class="i"><use href="#i-quill"/></svg></div><h3>Quill</h3><p>Writes in your voice.</p></a>
-          <a href="agents.html?agent=atlas" class="tile t-narrow c-mint reveal"><span class="go">↗</span><div class="emo mark" style="background:linear-gradient(135deg,#46e3a6,#138a66)"><svg class="i"><use href="#i-atlas"/></svg></div><h3>Atlas</h3><p>Plans, schedules and automates.</p></a>
-          <a href="agents.html?agent=sage" class="tile t-wide c-sky reveal"><span class="go">↗</span><div class="emo mark" style="background:linear-gradient(135deg,#93b6dc,#456b98)"><svg class="i"><use href="#i-sage"/></svg></div><h3>Sage</h3><p>Turns messy data into simple answers and practical recommendations.</p></a>
-          <a href="agents.html?agent=echo" class="tile t-half c-rose reveal"><span class="go">↗</span><div class="emo mark" style="background:linear-gradient(135deg,#a191f2,#5a49b5)"><svg class="i"><use href="#i-echo"/></svg></div><h3>Echo</h3><p>Answers customers instantly in many languages and escalates the tricky ones.</p></a>
-          <a href="agents.html?agent=nova" class="tile t-half c-card reveal"><span class="go">↗</span><div class="emo mark" style="background:linear-gradient(135deg,#e597ad,#9a4a66)"><svg class="i"><use href="#i-nova"/></svg></div><h3>Nova</h3><p>Brainstorms names, campaigns and concepts whenever you feel stuck.</p></a>
+          <a href="agents.html?agent=scout" class="tile t-wide c-lilac reveal"><span class="go"><svg class="i" style="transform:rotate(-45deg)"><use href="#i-arrow-right"/></svg></span><div class="emo mark" style="background:linear-gradient(135deg,#4cc3d4,#1b6e85)"><svg class="i"><use href="#i-scout"/></svg></div><h3>Scout</h3><p>Researches any topic, market or competitor and returns a clear, sourced brief.</p></a>
+          <a href="agents.html?agent=quill" class="tile t-narrow c-sun reveal"><span class="go"><svg class="i" style="transform:rotate(-45deg)"><use href="#i-arrow-right"/></svg></span><div class="emo mark" style="background:linear-gradient(135deg,#f2b45a,#b36a28)"><svg class="i"><use href="#i-quill"/></svg></div><h3>Quill</h3><p>Writes in your voice.</p></a>
+          <a href="agents.html?agent=atlas" class="tile t-narrow c-mint reveal"><span class="go"><svg class="i" style="transform:rotate(-45deg)"><use href="#i-arrow-right"/></svg></span><div class="emo mark" style="background:linear-gradient(135deg,#46e3a6,#138a66)"><svg class="i"><use href="#i-atlas"/></svg></div><h3>Atlas</h3><p>Plans, schedules and automates.</p></a>
+          <a href="agents.html?agent=sage" class="tile t-wide c-sky reveal"><span class="go"><svg class="i" style="transform:rotate(-45deg)"><use href="#i-arrow-right"/></svg></span><div class="emo mark" style="background:linear-gradient(135deg,#93b6dc,#456b98)"><svg class="i"><use href="#i-sage"/></svg></div><h3>Sage</h3><p>Turns messy data into simple answers and practical recommendations.</p></a>
+          <a href="agents.html?agent=echo" class="tile t-half c-rose reveal"><span class="go"><svg class="i" style="transform:rotate(-45deg)"><use href="#i-arrow-right"/></svg></span><div class="emo mark" style="background:linear-gradient(135deg,#a191f2,#5a49b5)"><svg class="i"><use href="#i-echo"/></svg></div><h3>Echo</h3><p>Answers customers instantly in many languages and escalates the tricky ones.</p></a>
+          <a href="agents.html?agent=nova" class="tile t-half c-card reveal"><span class="go"><svg class="i" style="transform:rotate(-45deg)"><use href="#i-arrow-right"/></svg></span><div class="emo mark" style="background:linear-gradient(135deg,#e597ad,#9a4a66)"><svg class="i"><use href="#i-nova"/></svg></div><h3>Nova</h3><p>Brainstorms names, campaigns and concepts whenever you feel stuck.</p></a>
         </div>
       </div>
     </section>
@@ -498,15 +498,15 @@
 
     // Marquee
     const words = ["Research", "Writing", "Scheduling", "Customer support", "Data analysis", "Brainstorming", "Reporting", "Inbox triage"];
-    const row = words.map((w, i) => `<span class="${i % 2 ? "serif" : ""}">${i % 2 ? "<em>" + w + "</em>" : w}</span><span>✦</span>`).join("");
+    const row = words.map((w, i) => `<span class="${i % 2 ? "serif" : ""}">${i % 2 ? "<em>" + w + "</em>" : w}</span><span>·</span>`).join("");
     $("#marquee").innerHTML = row + row;
 
     // Hero demo: Quill works through its steps, then types a tweet. Loops forever.
     const items = [...document.querySelectorAll("#liveSteps li")];
     const TWEETS = [
-      "Spent the week thinking about remote work. Biggest lesson: start small, ship fast, listen harder. 🚀",
-      "Remote work, explained in one line: less busywork, more of what actually matters. ✨",
-      "Nobody talks about the quiet power of remote work. Let's change that. 👀",
+      "Spent the week thinking about remote work. Biggest lesson: start small, ship fast, listen harder.",
+      "Remote work, explained in one line: less busywork, more of what actually matters.",
+      "Nobody talks about the quiet power of remote work. Let's change that.",
     ];
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     async function demo() {

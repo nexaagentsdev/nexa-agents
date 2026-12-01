@@ -18,7 +18,7 @@
     <img src="brand/video/nexa-tutorial-cover.png" alt="Watch the Nexa tutorial" width="100%">
   </a>
   <br>
-  <sub><a href="https://nexaagentsdev.github.io/nexa-agents/"><b>▶ Watch the tutorial</b></a> · plays in your browser, no download</sub>
+  <sub><a href="https://nexaagentsdev.github.io/nexa-agents/"><b>Watch the tutorial</b></a> · plays in your browser, no download</sub>
 </p>
 
 ---
