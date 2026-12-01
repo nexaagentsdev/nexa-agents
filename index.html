@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nexa · Tutorial</title>
+  <meta name="description" content="How to use Nexa: AI agents that do the real work.">
+  <meta property="og:title" content="Nexa · How to use Nexa">
+  <meta property="og:description" content="AI agents that research, write, plan and analyze. Watch the tutorial.">
+  <meta property="og:image" content="https://nexaagentsdev.github.io/nexa-agents/poster.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --mint: #3ee6a8; --text: #eef3f6; --muted: #93a1b0; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body { background: #03060a; color: var(--text); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; padding: 40px 16px 56px; overflow-x: hidden; }
+    body::before, body::after { content: ""; position: fixed; z-index: -1; border-radius: 50%; filter: blur(90px); opacity: .5; pointer-events: none; }
+    body::before { width: 60vmax; height: 60vmax; left: -20vmax; top: -30vmax; background: radial-gradient(closest-side, rgba(46,214,150,.55), transparent); animation: drift 18s ease-in-out infinite alternate; }
+    body::after { width: 50vmax; height: 50vmax; right: -18vmax; bottom: -24vmax; background: radial-gradient(closest-side, rgba(124,108,240,.45), transparent); animation: drift 22s ease-in-out infinite alternate-reverse; }
+    @keyframes drift { to { transform: translate(8vw, 6vh) scale(1.1); } }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+    header img { width: 44px; height: 44px; border-radius: 12px; }
+    header b { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+    h1 { font-size: clamp(28px, 5vw, 48px); letter-spacing: -.03em; margin: 0 0 10px; text-align: center; }
+    p.sub { color: var(--muted); font-size: clamp(15px, 2.2vw, 19px); margin: 0 0 28px; text-align: center; max-width: 620px; }
+    .player { width: min(1100px, 100%); border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 40px 90px -30px rgba(0,0,0,.9), 0 0 80px -30px rgba(62,230,168,.35); background: #000; }
+    video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 28px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; font-weight: 600; text-decoration: none; color: var(--text); border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04); transition: transform .25s, border-color .25s; }
+    .btn:hover { transform: translateY(-2px); border-color: rgba(62,230,168,.6); }
+    .btn.primary { background: var(--mint); color: #03140d; border-color: var(--mint); }
+    footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header><img src="logo.png" alt=""><b>Nexa</b></header>
+  <h1>How to use Nexa</h1>
+  <p class="sub">AI agents that research, write, plan and analyze. Hand over a goal, go deep with research, and teach agents your own documents.</p>
+  <div class="player">
+    <video controls playsinline preload="metadata" poster="poster.png">
+      <source src="nexa-tutorial.mp4" type="video/mp4">
+      Your browser cannot play this video. <a href="nexa-tutorial.mp4">Open the video</a>.
+    </video>
+  </div>
+  <div class="actions">
+    <a class="btn primary" href="https://github.com/nexaagentsdev/nexa-agents">View on GitHub</a>
+    <a class="btn" href="mailto:nexaagentsdev@gmail.com">Contact</a>
+  </div>
+  <footer>Nexa · AI agents that do the real work · nexaagents.dev</footer>
+</body>
+</html>
