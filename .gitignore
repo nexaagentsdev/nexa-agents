@@ -1,0 +1,25 @@
+# Secrets: never commit real keys
+.env
+.env.*
+!.env.example
+
+# Dependencies and local data
+node_modules/
+backend/data/
+
+# Editor, OS and scratch files
+.tmp-x
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/
+
+# Brand drafts that were not chosen
+brand/drafts/
+
+# Video build output and raw screenshots (upload the MP4 on GitHub instead of committing it)
+brand/video/shots/
+brand/video/*.mp4
+brand/video/*.webm
+brand/video/*.jpg

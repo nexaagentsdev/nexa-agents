@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Nexa Studio</title>
+  <script>
+    // Apply the saved theme before first paint (no flash). Default follows the system setting.
+    try {
+      const t = "dark"; localStorage.removeItem("nexa-studio-theme");
+      document.documentElement.dataset.theme = t;
+    } catch (e) { document.documentElement.dataset.theme = "dark"; }
+  </script>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#08090e" />
+  <link rel="icon" href="icons/favicon-48.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #08090e; --panel: #0e1017; --panel-2: #141722; --panel-3: #1b1f2d;
+      --border: #222738; --border-2: #2d3347;
+      --text: #eceef5; --muted: #8b92a8; --dim: #5d647a;
+      --a: #8b7bff; --b: #36e0c8; --c: #ff6fb5; --ok: #34d399; --warn: #fbbf24;
+      --radius: 14px;
+    }
+    :root[data-theme="light"] {
+      --bg: #f5f6fa; --panel: #ffffff; --panel-2: #f0f2f7; --panel-3: #e6e9f1;
+      --border: #e2e5ee; --border-2: #d2d7e3;
+      --text: #151823; --muted: #5d6477; --dim: #8b91a3;
+      --a: #6f5cff; --b: #0fa08c; --c: #e0408f; --ok: #12a26b; --warn: #c98a06;
+    }
+    :root[data-theme="light"] ::-webkit-scrollbar-thumb { border-color: var(--bg); }
+    :root[data-theme="light"] .overlay, :root[data-theme="light"] .builder { background: rgba(30,34,50,.35); }
+    :root[data-theme="light"] .builder-sheet, :root[data-theme="light"] .palette { box-shadow: 0 30px 80px rgba(30,34,50,.18); }
+    :root[data-theme="light"] .btn-run, :root[data-theme="light"] .b-save { color: #fff; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; font-size: 15px; overflow: hidden; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
+    input, textarea { font: inherit; color: var(--text); }
+    h1, h2, h3 { font-family: "Space Grotesk", Inter, sans-serif; margin: 0; }
+    ::selection { background: color-mix(in srgb, var(--a) 45%, transparent); }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: var(--panel-3); border-radius: 10px; border: 3px solid var(--bg); }
+
+    .app { display: grid; grid-template-columns: 260px 1fr 320px; height: 100vh; height: 100dvh; }
+    .app.ws-closed { grid-template-columns: 260px 1fr 0; }
+
+    /* ---------- Sidebar ---------- */
+    .side { background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 16px 12px; min-height: 0; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; font-family: "Space Grotesk"; font-weight: 700; font-size: 18px; }
+    .brand-mark { width: 28px; height: 28px; border-radius: 8px; background: conic-gradient(from 200deg, var(--a), var(--b), var(--c), var(--a)); position: relative; flex-shrink: 0; }
+    .brand-mark::after { content: ""; position: absolute; inset: 7px; border-radius: 3px; background: var(--panel); }
+    .brand small { font-family: Inter; font-weight: 500; font-size: 11px; color: var(--b); border: 1px solid color-mix(in srgb, var(--b) 40%, transparent); border-radius: 99px; padding: 1px 8px; margin-left: auto; }
+    .side-label { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--dim); padding: 0 10px 8px; }
+    .agent-nav { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; flex: 1; min-height: 0; }
+    .agent-item { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 11px; text-align: left; width: 100%; transition: background .15s; position: relative; }
+    .agent-item:hover { background: var(--panel-2); }
+    .agent-item.active { background: var(--panel-3); }
+    .agent-item.active::before { content: ""; position: absolute; left: -12px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--a); }
+    .av { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; flex-shrink: 0; }
+    .agent-item .meta { min-width: 0; flex: 1; }
+    .agent-item .nm { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+    .agent-item .tg { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .agent-item .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .side-foot { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+    .side-link { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; color: var(--muted); font-size: 14px; width: 100%; text-align: left; }
+    .side-link:hover { background: var(--panel-2); color: var(--text); }
+    kbd { font-family: inherit; font-size: 11px; border: 1px solid var(--border-2); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; color: var(--muted); background: var(--panel-2); margin-left: auto; }
+
+    /* ---------- Main ---------- */
+    .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+    .main::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(600px 300px at 50% -80px, color-mix(in srgb, var(--a) 16%, transparent), transparent 70%); }
+    .bar { height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 18px; border-bottom: 1px solid var(--border); position: relative; z-index: 2; background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(10px); }
+    .bar-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .bar-title .av { width: 36px; height: 36px; }
+    .bar-title h2 { font-size: 16px; }
+    .bar-title p { margin: 0; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-actions { margin-left: auto; display: flex; gap: 6px; }
+    .icon-btn { height: 36px; min-width: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: var(--muted); transition: color .15s, border-color .15s; }
+    .icon-btn:hover { color: var(--text); border-color: var(--border-2); }
+    .icon-btn.on { color: var(--text); border-color: var(--a); }
+    .only-mobile { display: none; }
+
+    /* Chat */
+    .chat-view { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; z-index: 1; }
+    .scroll { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
+    .thread { max-width: 780px; margin: 0 auto; padding: 28px 22px 20px; display: flex; flex-direction: column; gap: 22px; }
+
+    .empty { text-align: center; padding: 6vh 0 10px; animation: rise .5s ease; }
+    .empty .big-av { width: 74px; height: 74px; border-radius: 22px; font-size: 36px; display: grid; place-items: center; margin: 0 auto 18px; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+    .empty h1 { font-size: clamp(26px, 4vw, 36px); letter-spacing: -.02em; }
+    .empty p { color: var(--muted); max-width: 460px; margin: 10px auto 26px; }
+    .suggest { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
+    .sug { border: 1px solid var(--border); background: var(--panel); border-radius: 14px; padding: 14px 16px; transition: border-color .2s, transform .2s, background .2s; }
+    .sug:hover { border-color: var(--a); transform: translateY(-2px); background: var(--panel-2); }
+    .sug b { display: block; font-size: 14px; margin-bottom: 3px; }
+    .sug span { font-size: 13px; color: var(--muted); }
+
+    .msg { display: flex; gap: 12px; animation: rise .3s ease; }
+    .thread.settled .msg:not(.fresh):not(:last-child) { animation: none; }
+    .thread.settled .msg.bot:last-child:not(.fresh) { animation: none; }
+    .msg .av { width: 32px; height: 32px; font-size: 16px; border-radius: 9px; margin-top: 2px; }
+    .msg.user { justify-content: flex-end; }
+    .msg.user .bubble { background: linear-gradient(135deg, #6f5cff, #5b7cff); color: #fff; padding: 11px 16px; border-radius: 18px 18px 6px 18px; max-width: 80%; white-space: pre-wrap; word-wrap: break-word; }
+    .msg.bot .body { flex: 1; min-width: 0; }
+    .msg.bot .who { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+    .msg.bot .who span { color: var(--dim); font-weight: 400; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+    .steps { border: 1px solid var(--border); background: var(--panel); border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+    .steps-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 12px; font-size: 13px; color: var(--muted); }
+    .steps-head .chev { margin-left: auto; transition: transform .2s; }
+    .steps.collapsed .chev { transform: rotate(-90deg); }
+    .steps.collapsed .steps-list { display: none; }
+    .steps-list { list-style: none; margin: 0; padding: 0 12px 10px; display: flex; flex-direction: column; gap: 6px; }
+    .steps-list li { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted); animation: rise .25s ease; }
+    .steps-list li.done { color: var(--text); }
+    .ic { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; flex-shrink: 0; }
+    .ic.spin { border: 2px solid var(--border-2); border-top-color: var(--b); animation: spin .7s linear infinite; }
+    .ic.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .thinking { display: inline-flex; gap: 4px; padding: 6px 0; }
+    .thinking i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: bounce 1s infinite; }
+    .thinking i:nth-child(2) { animation-delay: .15s; } .thinking i:nth-child(3) { animation-delay: .3s; }
+    @keyframes bounce { 50% { transform: translateY(-4px); opacity: .4; } }
+
+    .md { line-height: 1.65; word-wrap: break-word; }
+    .md p { margin: 0 0 10px; }
+    .md p:last-child { margin-bottom: 0; }
+    .md strong { color: var(--text); font-weight: 600; }
+    .md ul { margin: 4px 0 12px; padding-left: 20px; }
+    .md li { margin: 3px 0; }
+    .md li::marker { color: var(--a); }
+    .md a { color: var(--b); text-decoration: underline; text-underline-offset: 2px; word-break: break-word; }
+    .md a:hover { color: var(--text); }
+    .md blockquote { margin: 8px 0 12px; padding: 10px 14px; border-left: 3px solid var(--b); background: var(--panel); border-radius: 0 10px 10px 0; white-space: pre-wrap; }
+    .md .h { font-family: "Space Grotesk"; font-weight: 600; font-size: 16px; color: var(--text); margin: 14px 0 6px; }
+    .md .h:first-child { margin-top: 0; }
+    .cursor::after { content: "▍"; color: var(--b); animation: blink 1s steps(2) infinite; margin-left: 1px; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .chart { display: flex; align-items: flex-end; gap: 8px; height: 150px; padding: 14px 14px 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); margin: 6px 0 12px; }
+    .chart .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; min-width: 0; }
+    .chart .bar-v { width: 100%; max-width: 46px; border-radius: 7px 7px 3px 3px; background: linear-gradient(180deg, var(--b), color-mix(in srgb, var(--a) 70%, transparent)); transform-origin: bottom; animation: grow .7s cubic-bezier(.2,.8,.2,1) both; }
+    .chart .bar-v.top { background: linear-gradient(180deg, var(--c), var(--a)); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); }
+    .chart .lb { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    @keyframes grow { from { transform: scaleY(0); } }
+
+    .actions { display: flex; gap: 4px; margin-top: 8px; opacity: .55; transition: opacity .2s; flex-wrap: wrap; }
+    .msg.bot:hover .actions, .actions:focus-within { opacity: 1; }
+    .act { font-size: 12px; color: var(--muted); padding: 5px 9px; border-radius: 8px; border: 1px solid transparent; display: inline-flex; gap: 5px; align-items: center; }
+    .act:hover { background: var(--panel-2); color: var(--text); border-color: var(--border); }
+    .follow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .follow button { font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border-2); color: var(--muted); background: var(--panel); }
+    .follow button:hover { border-color: var(--a); color: var(--text); }
+
+    /* Composer */
+    .composer-wrap { padding: 10px 22px 18px; position: relative; z-index: 2; }
+    .composer-inner { max-width: 780px; margin: 0 auto; position: relative; }
+    .composer { display: flex; align-items: flex-end; gap: 8px; background: var(--panel); border: 1px solid var(--border-2); border-radius: 18px; padding: 8px 8px 8px 16px; transition: border-color .2s, box-shadow .2s; }
+    .composer:focus-within { border-color: var(--a); box-shadow: 0 0 0 4px color-mix(in srgb, var(--a) 18%, transparent); }
+    .composer textarea { flex: 1; resize: none; border: 0; outline: 0; background: transparent; padding: 9px 0; max-height: 200px; line-height: 1.5; }
+    .composer textarea::placeholder { color: var(--dim); }
+    .send { width: 40px; height: 40px; border-radius: 12px; background: var(--text); color: var(--bg); font-size: 18px; font-weight: 700; display: grid; place-items: center; transition: opacity .2s, transform .15s; flex-shrink: 0; }
+    .send:hover { transform: scale(1.05); }
+    .send:disabled { opacity: .3; cursor: default; transform: none; }
+    .send.stop { background: var(--panel-3); color: var(--text); font-size: 14px; }
+    .paused-bar { display: flex; align-items: center; gap: 12px; justify-content: space-between; background: color-mix(in srgb, var(--warn) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); color: var(--warn); border-radius: 14px; padding: 10px 14px; margin-bottom: 8px; font-size: 14px; }
+    .paused-bar[hidden] { display: none; }
+    .paused-bar button { background: var(--warn); color: #1a1405; font-weight: 600; padding: 6px 14px; border-radius: 9px; }
+    .composer.off { opacity: .45; pointer-events: none; }
+    .agent-item .dot.paused { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    .hint { text-align: center; font-size: 12px; color: var(--dim); margin-top: 8px; }
+    .slash { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); background: var(--panel-2); border: 1px solid var(--border-2); border-radius: 14px; padding: 6px; box-shadow: 0 20px 50px rgba(0,0,0,.5); animation: rise .15s ease; }
+    .slash-item { display: flex; gap: 12px; align-items: center; width: 100%; padding: 9px 10px; border-radius: 9px; text-align: left; font-size: 14px; }
+    .slash-item code { color: var(--b); font-family: ui-monospace, Consolas, monospace; min-width: 92px; }
+    .slash-item span { color: var(--muted); }
+    .slash-item.sel { background: var(--panel-3); }
+
+    /* ---------- Workspace ---------- */
+    .ws { background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .app.ws-closed .ws { border-left: 0; }
+    .ws-head { height: 62px; display: flex; align-items: center; padding: 0 14px; gap: 8px; border-bottom: 1px solid var(--border); }
+    .ws-head h3 { font-size: 15px; }
+    .ws-tabs { display: flex; gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .ws-tab { flex: 1; padding: 8px; border-radius: 9px; font-size: 13px; font-weight: 500; color: var(--muted); position: relative; }
+    .ws-tab.active { background: var(--panel-3); color: var(--text); }
+    .ws-tab .pip { position: absolute; top: 7px; right: 14px; width: 6px; height: 6px; border-radius: 50%; background: var(--c); display: none; }
+    .ws-tab .pip.show { display: block; }
+    .ws-body { flex: 1; overflow-y: auto; padding: 12px; }
+    .ws-empty { text-align: center; color: var(--dim); font-size: 13px; padding: 40px 14px; line-height: 1.6; }
+    .ws-empty .e { font-size: 28px; display: block; margin-bottom: 8px; }
+    .saved { border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2); margin-bottom: 8px; animation: rise .25s ease; }
+    .saved-head { display: flex; gap: 8px; align-items: center; padding: 10px 12px; width: 100%; text-align: left; }
+    .saved-head .av { width: 24px; height: 24px; font-size: 12px; border-radius: 7px; }
+    .saved-head b { font-size: 13px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .saved-body { display: none; padding: 0 12px 10px; font-size: 13px; }
+    .saved.open .saved-body { display: block; }
+    .saved-body .md { max-height: 260px; overflow-y: auto; margin-bottom: 8px; }
+    .task-add { display: flex; gap: 6px; margin-bottom: 12px; }
+    .task-add input { flex: 1; min-width: 0; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; outline: 0; font-size: 13px; }
+    .task-add input:focus { border-color: var(--a); }
+    .task-add button { padding: 0 12px; border-radius: 10px; background: var(--panel-3); font-size: 13px; }
+    .task { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border-radius: 10px; font-size: 13px; animation: rise .25s ease; }
+    .task:hover { background: var(--panel-2); }
+    .task input { margin-top: 2px; accent-color: var(--ok); width: 15px; height: 15px; flex-shrink: 0; cursor: pointer; }
+    .task span { flex: 1; line-height: 1.4; }
+    .task.done span { text-decoration: line-through; color: var(--dim); }
+    .task .x { opacity: 0; color: var(--dim); font-size: 12px; }
+    .task:hover .x { opacity: 1; }
+    .task-foot { display: flex; justify-content: space-between; color: var(--dim); font-size: 12px; padding: 10px 4px 0; }
+    .task-foot button { color: var(--muted); font-size: 12px; }
+    .progress { height: 6px; border-radius: 6px; background: var(--panel-3); overflow: hidden; margin: 0 4px 12px; }
+    .progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--a), var(--ok)); transition: width .4s; }
+
+    /* ---------- Palette ---------- */
+    .overlay { position: fixed; inset: 0; background: rgba(4,5,10,.6); backdrop-filter: blur(4px); z-index: 40; display: none; }
+    .overlay.show { display: block; }
+    .palette { position: fixed; top: 14vh; left: 50%; transform: translateX(-50%); width: 560px; max-width: calc(100% - 32px); background: var(--panel-2); border: 1px solid var(--border-2); border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.6); z-index: 41; display: none; overflow: hidden; }
+    .palette.show { display: block; animation: rise .15s ease; }
+    .palette input { width: 100%; border: 0; outline: 0; background: transparent; padding: 18px 20px; font-size: 16px; border-bottom: 1px solid var(--border); }
+    .pal-list { max-height: 360px; overflow-y: auto; padding: 6px; }
+    .pal-group { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .1em; padding: 10px 12px 4px; }
+    .pal-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 10px; text-align: left; font-size: 14px; }
+    .pal-item .av { width: 28px; height: 28px; font-size: 14px; border-radius: 8px; }
+    .pal-item small { color: var(--muted); margin-left: auto; font-size: 12px; }
+    .pal-item.sel { background: var(--panel-3); }
+
+    /* ---------- Sidebar: my agents ---------- */
+    .side-label.mine { display: flex; align-items: center; margin-top: 14px; }
+    .new-agent { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 10px; border-radius: 11px; color: var(--muted); border: 1px dashed var(--border-2); margin-top: 4px; font-size: 14px; }
+    .new-agent:hover { color: var(--text); border-color: var(--a); background: var(--panel-2); }
+    .new-agent .plus { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(135deg, var(--a), var(--b)); color: #07080d; font-weight: 700; font-size: 18px; }
+    .agent-item .custom-tag { font-size: 10px; font-weight: 600; color: var(--b); border: 1px solid color-mix(in srgb, var(--b) 40%, transparent); border-radius: 99px; padding: 0 6px; }
+    .agent-item .edit { opacity: 0; color: var(--muted); padding: 4px 6px; border-radius: 6px; font-size: 13px; }
+    .agent-item:hover .edit { opacity: 1; }
+    .agent-item .edit:hover { color: var(--text); background: var(--panel-3); }
+    .bar-edit { margin-left: 6px; }
+
+    /* ---------- Agent Builder ---------- */
+    .builder { position: fixed; inset: 0; z-index: 45; background: rgba(4,5,10,.7); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 20px; }
+    .builder[hidden] { display: none; }
+    .builder-sheet { width: min(1080px, 100%); max-height: calc(100dvh - 40px); background: var(--panel); border: 1px solid var(--border-2); border-radius: 22px; box-shadow: 0 40px 120px rgba(0,0,0,.6); display: flex; flex-direction: column; overflow: hidden; animation: rise .25s ease; }
+    .builder-head { display: flex; align-items: flex-start; gap: 12px; padding: 20px 24px; border-bottom: 1px solid var(--border); background: linear-gradient(90deg, color-mix(in srgb, var(--a) 14%, transparent), transparent 60%); }
+    .builder-head h2 { font-size: 22px; letter-spacing: -.02em; }
+    .builder-head p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+    .builder-head .icon-btn { margin-left: auto; }
+    .builder-body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; min-height: 0; flex: 1; }
+    .builder-form { min-width: 0; padding: 20px 24px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+    .b-templates { display: flex; gap: 8px; flex-wrap: wrap; }
+    .b-templates .lbl { font-size: 12px; color: var(--dim); align-self: center; margin-right: 2px; }
+    .b-templates button { font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border-2); color: var(--muted); background: var(--panel-2); }
+    .b-templates button:hover { border-color: var(--a); color: var(--text); }
+    .b-row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .b-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .b-field.grow { flex: 1 1 220px; }
+    .b-field > span { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .b-field > span em { font-style: normal; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--dim); margin-left: 6px; }
+    .b-field input, .b-field textarea, .k-item input, .k-item textarea { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; outline: 0; width: 100%; resize: vertical; }
+    .b-field input:focus, .b-field textarea:focus, .k-item input:focus, .k-item textarea:focus { border-color: var(--a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 18%, transparent); }
+    .b-icons { display: flex; flex-wrap: wrap; gap: 6px; }
+    .b-icons button { width: 38px; height: 38px; border-radius: 10px; font-size: 19px; background: var(--panel-2); border: 1px solid var(--border); transition: transform .15s; }
+    .b-icons button:hover { transform: scale(1.08); }
+    .b-icons button.sel { border-color: var(--a); box-shadow: 0 0 0 2px var(--a); }
+    .b-colors { display: flex; gap: 8px; flex-wrap: wrap; }
+    .b-colors button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; }
+    .b-colors button.sel { border-color: var(--text); box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px currentColor; }
+    .b-skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .b-skill { text-align: left; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-2); display: flex; gap: 10px; align-items: center; transition: border-color .15s; }
+    .b-skill .av { width: 30px; height: 30px; font-size: 15px; border-radius: 8px; }
+    .b-skill b { display: block; font-size: 13px; }
+    .b-skill small { color: var(--muted); font-size: 12px; }
+    .b-skill.sel { border-color: var(--a); background: color-mix(in srgb, var(--a) 12%, var(--panel-2)); }
+    .b-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .b-chips button { padding: 7px 14px; border-radius: 99px; border: 1px solid var(--border-2); color: var(--muted); font-size: 13px; }
+    .b-chips button.sel { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+    .b-knowledge { display: flex; flex-direction: column; gap: 8px; }
+    .k-item { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; align-items: start; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 8px; animation: rise .2s ease; }
+    .k-item textarea { min-height: 42px; }
+    .k-del { color: var(--dim); padding: 8px; border-radius: 8px; }
+    .k-del:hover { color: var(--c); background: var(--panel-2); }
+    .b-add { align-self: flex-start; color: var(--b); font-size: 13px; font-weight: 600; padding: 6px 2px; }
+    .b-empty-k { font-size: 13px; color: var(--dim); padding: 4px 0; }
+    .b-actions { display: flex; gap: 8px; align-items: center; padding-top: 6px; border-top: 1px solid var(--border); margin-top: 4px; padding-top: 16px; }
+    .b-actions .spacer { flex: 1; }
+    .b-save { padding: 10px 18px; border-radius: 11px; font-weight: 600; background: linear-gradient(90deg, var(--a), var(--b)); color: #07080d; }
+    .b-delete { color: var(--c); font-size: 13px; padding: 8px 10px; border-radius: 9px; }
+    .b-delete:hover { background: color-mix(in srgb, var(--c) 12%, transparent); }
+    .builder-preview { border-left: 1px solid var(--border); background: var(--bg); padding: 20px; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
+    .pv-label { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--dim); }
+    .pv-card { border: 1px solid var(--border); border-radius: 16px; padding: 18px; background: var(--panel); text-align: center; }
+    .pv-card .big { width: 60px; height: 60px; border-radius: 18px; font-size: 30px; display: grid; place-items: center; margin: 0 auto 10px; transition: background .2s; }
+    .pv-card h3 { font-size: 18px; }
+    .pv-card p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .pv-card .pv-meta { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+    .pv-card .pv-meta span { font-size: 11px; border: 1px solid var(--border-2); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+    .pv-chat { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 120px; }
+    .pv-bubble { background: var(--panel); border: 1px solid var(--border); border-radius: 14px 14px 14px 4px; padding: 10px 12px; font-size: 13px; line-height: 1.5; animation: rise .2s ease; }
+    .pv-bubble.me { align-self: flex-end; background: linear-gradient(135deg, #6f5cff, #5b7cff); border: 0; color: #fff; border-radius: 14px 14px 4px 14px; }
+    .pv-bubble .md { font-size: 13px; }
+    .pv-bubble .md .h { font-size: 14px; }
+    .pv-starters { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pv-starters button { font-size: 12px; padding: 5px 10px; border-radius: 99px; border: 1px solid var(--border-2); color: var(--muted); }
+    .pv-starters button:hover { border-color: var(--a); color: var(--text); }
+    .pv-test { display: flex; gap: 6px; }
+    .pv-test input { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; outline: 0; font-size: 13px; }
+    .pv-test input:focus { border-color: var(--a); }
+    .pv-test button { padding: 0 14px; border-radius: 10px; background: var(--panel-3); font-size: 13px; font-weight: 600; }
+    @media (max-width: 900px) {
+      .builder { padding: 0; }
+      .builder-sheet { max-height: 100dvh; height: 100dvh; border-radius: 0; }
+      .builder-body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+      .builder-sheet { width: 100%; }
+      .builder-form { padding: 16px; }
+      .builder-head { padding: 16px; }
+      .builder-form { overflow: visible; }
+      .builder-preview { border-left: 0; border-top: 1px solid var(--border); overflow: visible; }
+      .b-skills { grid-template-columns: 1fr 1fr; }
+      .k-item { grid-template-columns: 1fr auto; }
+      .k-item textarea { grid-column: 1 / 2; }
+    }
+
+    /* ---------- Share / import ---------- */
+    .lite { position: fixed; inset: 0; z-index: 50; background: rgba(4,5,10,.65); backdrop-filter: blur(5px); display: grid; place-items: center; padding: 16px; }
+    :root[data-theme="light"] .lite { background: rgba(30,34,50,.35); }
+    .lite[hidden] { display: none; }
+    .lite-box { width: min(460px, 100%); background: var(--panel); border: 1px solid var(--border-2); border-radius: 20px; padding: 20px; box-shadow: 0 30px 80px rgba(0,0,0,.4); animation: rise .2s ease; }
+    .lite-head { display: flex; align-items: center; gap: 10px; }
+    .lite-head h3 { font-size: 18px; }
+    .lite-head .icon-btn { margin-left: auto; }
+    .lite-sub { color: var(--muted); font-size: 14px; margin: 8px 0 16px; }
+    .share-card { display: flex; gap: 14px; align-items: flex-start; border: 1px solid var(--border); background: var(--panel-2); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .share-card .big { width: 52px; height: 52px; border-radius: 15px; font-size: 26px; display: grid; place-items: center; flex-shrink: 0; }
+    .share-card h4 { margin: 0; font-family: "Space Grotesk"; font-size: 17px; }
+    .share-card p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+    .share-card .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .share-card .chips span { font-size: 11px; border: 1px solid var(--border-2); border-radius: 99px; padding: 2px 9px; color: var(--muted); }
+    .share-card .greet { margin-top: 10px; font-size: 13px; font-style: italic; color: var(--text); }
+    .share-link { display: flex; gap: 8px; }
+    .share-link input { flex: 1; min-width: 0; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--muted); outline: 0; }
+    .share-link button { padding: 0 16px; border-radius: 10px; background: var(--text); color: var(--bg); font-weight: 600; font-size: 14px; white-space: nowrap; }
+    .lite-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+
+    /* ---------- Tour ---------- */
+    .tour { position: fixed; inset: 0; z-index: 55; }
+    .tour[hidden] { display: none; }
+    .tour-hole { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(4,5,10,.62), 0 0 0 2px var(--a), 0 0 30px color-mix(in srgb, var(--a) 60%, transparent); transition: all .35s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+    :root[data-theme="light"] .tour-hole { box-shadow: 0 0 0 9999px rgba(30,34,50,.45), 0 0 0 2px var(--a), 0 0 30px color-mix(in srgb, var(--a) 50%, transparent); }
+    .tour-card { position: fixed; width: 320px; max-width: calc(100vw - 32px); background: var(--panel); border: 1px solid var(--border-2); border-radius: 16px; padding: 16px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.45); transition: top .35s cubic-bezier(.2,.8,.2,1), left .35s cubic-bezier(.2,.8,.2,1); }
+    .tour-card .step { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--b); font-weight: 600; }
+    .tour-card h4 { margin: 6px 0 6px; font-family: "Space Grotesk"; font-size: 18px; }
+    .tour-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .tour-card .row { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+    .tour-card .dots { display: flex; gap: 5px; margin-right: auto; }
+    .tour-card .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border-2); }
+    .tour-card .dots i.on { background: var(--a); width: 16px; border-radius: 6px; }
+    .tour-card .skip { color: var(--muted); font-size: 13px; padding: 7px 8px; }
+    .tour-card .next { background: var(--text); color: var(--bg); font-weight: 600; font-size: 13px; padding: 8px 14px; border-radius: 9px; }
+
+    /* ---------- Files ---------- */
+    .attach { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 17px; color: var(--muted); flex-shrink: 0; margin-left: -8px; transition: background .15s; }
+    .attach:hover { background: var(--panel-2); }
+    .chat-view { position: relative; }
+    .dropzone { position: absolute; inset: 12px; z-index: 20; border: 2px dashed var(--a); border-radius: 22px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(6px); display: grid; place-items: center; animation: rise .15s ease; pointer-events: none; }
+    .dropzone[hidden] { display: none; }
+    .dz-inner { text-align: center; display: flex; flex-direction: column; gap: 6px; }
+    .dz-ico { font-size: 46px; animation: bounce 1.2s infinite; }
+    .dz-inner b { font-family: "Space Grotesk"; font-size: 22px; }
+    .dz-inner span { color: var(--muted); font-size: 14px; }
+    .msg.user .bubble.file { display: flex; align-items: center; gap: 10px; }
+    .bubble.file .fi { width: 34px; height: 34px; border-radius: 9px; background: rgba(255,255,255,.18); display: grid; place-items: center; font-size: 17px; }
+    .bubble.file b { display: block; font-size: 14px; }
+    .bubble.file small { opacity: .8; font-size: 12px; }
+    .side-link.install { color: var(--b); }
+
+    /* ---------- Account ---------- */
+    .side-link.account { color: var(--text); font-weight: 500; }
+    .acc-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); flex-shrink: 0; margin: 0 3px 0 2px; }
+    .acc-dot.synced { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .acc-dot.syncing { background: var(--b); animation: blink 1s steps(2) infinite; }
+    .acc-dot.error { background: var(--c); }
+    #accLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .acc-tabs { display: flex; gap: 4px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 11px; padding: 3px; margin: 14px 0; }
+    .acc-tabs button { flex: 1; padding: 8px; border-radius: 8px; font-size: 14px; color: var(--muted); }
+    .acc-tabs button.sel { background: var(--panel); color: var(--text); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+    .acc-form { display: flex; flex-direction: column; gap: 10px; }
+    .acc-form label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .acc-form input { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; outline: 0; font-size: 15px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+    .acc-form input:focus { border-color: var(--a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 18%, transparent); }
+    .acc-form .b-save { padding: 12px; margin-top: 4px; }
+    .acc-form .b-save:disabled { opacity: .6; cursor: default; }
+    .acc-link { color: var(--b); font-size: 13px; align-self: flex-start; padding: 2px 0; }
+    .acc-msg { font-size: 14px; border-radius: 10px; padding: 10px 12px; line-height: 1.5; }
+    .acc-msg.ok { background: color-mix(in srgb, var(--ok) 12%, var(--panel)); color: var(--text); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); }
+    .acc-msg.err { background: color-mix(in srgb, var(--c) 10%, var(--panel)); color: var(--text); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
+    .acc-card { display: flex; gap: 12px; align-items: center; border: 1px solid var(--border); background: var(--panel-2); border-radius: 14px; padding: 14px; margin: 14px 0; }
+    .acc-card .big { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 20px; font-weight: 700; color: #07080d; background: linear-gradient(135deg, var(--a), var(--b)); flex-shrink: 0; }
+    .acc-card b { display: block; overflow-wrap: anywhere; }
+    .acc-card small { color: var(--muted); }
+    .acc-points { margin: 0 0 14px; padding-left: 18px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .acc-points b { color: var(--text); }
+    .acc-agree { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; text-transform: none; letter-spacing: 0; font-weight: 400; }
+    .acc-agree a, .acc-legal a { color: var(--b); }
+    .acc-legal { margin: 14px 0 0; font-size: 12px; color: var(--dim); text-align: center; }
+    .acc-danger { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .acc-danger summary { cursor: pointer; color: var(--c); font-size: 13px; font-weight: 600; list-style: none; }
+    .acc-danger summary::-webkit-details-marker { display: none; }
+    .acc-danger p { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 10px 0; }
+    .acc-check { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text); margin-bottom: 10px; }
+    .acc-check input { accent-color: var(--c); }
+    .acc-danger .acc-form input { width: 100%; }
+    .acc-del { width: 100%; margin-top: 10px; padding: 11px; border-radius: 10px; background: var(--c); color: #fff; font-weight: 600; }
+    .acc-del:disabled { opacity: .6; }
+
+    /* ---------- Read aloud ---------- */
+    .act.speaking { color: var(--b); background: color-mix(in srgb, var(--b) 12%, transparent); border-color: color-mix(in srgb, var(--b) 40%, transparent); }
+    .speak-strip { margin-top: 10px; border: 1px solid color-mix(in srgb, var(--b) 35%, var(--border)); background: color-mix(in srgb, var(--b) 7%, var(--panel)); border-radius: 12px; padding: 10px 12px; animation: rise .2s ease; }
+    .speak-top { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+    .speak-top .wave { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; }
+    .speak-top .wave i { width: 3px; background: var(--b); border-radius: 2px; animation: wave .9s ease-in-out infinite; }
+    .speak-top .wave i:nth-child(2) { animation-delay: .15s; } .speak-top .wave i:nth-child(3) { animation-delay: .3s; } .speak-top .wave i:nth-child(4) { animation-delay: .45s; }
+    @keyframes wave { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+    .speak-top .lang { margin-left: auto; border: 1px solid var(--border-2); border-radius: 99px; padding: 1px 8px; font-size: 11px; }
+    .speak-top button { color: var(--muted); font-size: 12px; padding: 2px 6px; border-radius: 6px; }
+    .speak-top button:hover { color: var(--text); background: var(--panel-2); }
+    .speak-now { margin-top: 6px; font-size: 14px; color: var(--text); line-height: 1.5; }
+    .speak-bar { height: 3px; background: var(--panel-3); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+    .speak-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--a), var(--b)); transition: width .3s; }
+    .v-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .v-field > span { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .v-field select { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; color: var(--text); font: inherit; font-size: 14px; outline: 0; }
+    .v-field select:focus { border-color: var(--a); }
+    .v-field .seg { align-self: flex-start; }
+    .v-toggle { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2); cursor: pointer; }
+    .v-toggle input { margin-top: 3px; accent-color: var(--a); width: 16px; height: 16px; }
+    .v-toggle b { display: block; font-size: 14px; }
+    .v-toggle small { color: var(--muted); font-size: 12px; }
+
+    /* ---------- Share as image ---------- */
+    .lite-box.wide { width: min(560px, 100%); }
+    .card-opts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; margin: 14px 0 12px; }
+    .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--border); border-radius: 11px; padding: 3px; }
+    .seg button { padding: 6px 12px; border-radius: 8px; font-size: 13px; color: var(--muted); }
+    .seg button.sel { background: var(--panel); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.25); font-weight: 600; }
+    .card-preview { background: var(--panel-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: grid; place-items: center; max-height: 56vh; overflow: hidden; }
+    .card-preview canvas { max-width: 100%; max-height: calc(56vh - 24px); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 16px); opacity: 0; background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 99px; font-weight: 600; font-size: 14px; z-index: 60; transition: all .25s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .scrim { display: none; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1180px) {
+      .app, .app.ws-closed { grid-template-columns: 240px 1fr; }
+      .ws { position: fixed; right: 0; top: 0; bottom: 0; width: 330px; max-width: 92vw; z-index: 30; transform: translateX(100%); transition: transform .25s; box-shadow: -20px 0 60px rgba(0,0,0,.5); }
+      .app:not(.ws-closed) .ws { transform: none; }
+      .app:not(.ws-closed) .scrim { display: block; position: fixed; inset: 0; z-index: 25; background: rgba(0,0,0,.4); }
+    }
+    @media (max-width: 820px) {
+      .app, .app.ws-closed { grid-template-columns: 1fr; }
+      .side { position: fixed; left: 0; top: 0; bottom: 0; width: 280px; z-index: 30; transform: translateX(-100%); transition: transform .25s; box-shadow: 20px 0 60px rgba(0,0,0,.5); }
+      .app.side-open .side { transform: none; }
+      .app.side-open .scrim { display: block; position: fixed; inset: 0; z-index: 25; background: rgba(0,0,0,.4); }
+      .only-mobile { display: inline-flex; }
+      .hide-mobile { display: none; }
+      .suggest { grid-template-columns: 1fr; }
+      .thread { padding: 20px 16px; }
+      .composer-wrap { padding: 8px 12px 12px; }
+      .hint { display: none; }
+      .bar { padding: 0 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+  <link rel="stylesheet" href="aurora.css" />
+  <link rel="stylesheet" href="aurora-motion.css" />
+  <link rel="stylesheet" href="features-motion.css" />
+  <link rel="stylesheet" href="task-mode.css" />
+  <link rel="stylesheet" href="chat-plus.css" />
+</head>
+<body>
+  <!-- Nexa icon set: one consistent stroke style, used as <svg class="i"><use href="#i-name"/></svg> -->
+  <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="3"/><path d="M15.5 8.5V6.5a2.5 2.5 0 0 0-2.5-2.5H6.5A2.5 2.5 0 0 0 4 6.5V13a2.5 2.5 0 0 0 2.5 2.5h2"/></symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l5 4v-13l-5 4H4z"/><path class="w1" d="M16 9.5a3.6 3.6 0 0 1 0 5"/><path class="w2" d="M18.6 7a7.3 7.3 0 0 1 0 10"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5.5" width="3.6" height="13" rx="1.3" fill="currentColor" stroke="none"/><rect x="13.9" y="5.5" width="3.6" height="13" rx="1.3" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path style="fill: var(--icon-fill, none)" d="M12 3.8l2.5 5.1 5.6.8-4.05 3.95.95 5.55L12 16.6l-5 2.6.95-5.55L3.9 9.7l5.6-.8L12 3.8z"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><circle cx="9" cy="10" r="1.7"/><path d="M20.5 15.2l-4.3-4.3-8.8 8.6"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 10.5A7.7 7.7 0 0 0 5.6 7.2L4.3 8.6"/><path d="M4.3 4.5v4.1h4.1"/><path d="M4.5 13.5a7.7 7.7 0 0 0 13.9 3.3l1.3-1.4"/><path d="M19.7 19.5v-4.1h-4.1"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path class="arrow" d="M12 4v10.5"/><path class="arrow" d="M7.5 10.2L12 14.7l4.5-4.5"/><path d="M5 19.5h14"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path class="arrow" d="M12 15V4.5"/><path class="arrow" d="M7.5 9L12 4.5 16.5 9"/><path d="M5 19.5h14"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><path class="slide" d="M14.5 4.5v15"/><path class="slide" d="M16.8 9h1.4M16.8 12h1.4"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+      <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5.5"/><path d="M6 11.5l6-6 6 6"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/><path d="M9 13h6M9 16.5h4"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.6-8.5 4.6-8.5-4.6z"/><path d="M3.5 12.2l8.5 4.6 8.5-4.6"/><path d="M3.5 16.2l8.5 4.6 8.5-4.6"/></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5S9.4 5.9 12 3.5z"/><path d="M3.8 9.5h16.4M3.8 14.5h16.4"/></symbol>
+      <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.6"/><path d="M8.5 7.5h7"/><path d="M8.6 12h.01M12 12h.01M15.4 12h.01M8.6 15.8h.01M12 15.8h.01M15.4 15.8h.01" stroke-width="2.4"/></symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5.5"/><path d="M11.5 6l-6 6 6 6"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h13.5"/><path d="M12.5 6l6 6-6 6"/></symbol>
+      <symbol id="i-clip" viewBox="0 0 24 24"><path d="M19.5 11.4l-7.6 7.6a4.9 4.9 0 0 1-6.9-6.9l8.3-8.3a3.3 3.3 0 0 1 4.6 4.6l-8.3 8.3a1.6 1.6 0 0 1-2.3-2.3l7.6-7.6"/></symbol>
+      <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 9V6.6A2.6 2.6 0 1 0 6.6 9H9zm0 0h6m-6 0v6m6-6V6.6A2.6 2.6 0 1 1 17.4 9H15zm0 0v6m0 0h2.4a2.6 2.6 0 1 1-2.4 2.4V15zm0 0H9m0 0v2.4A2.6 2.6 0 1 1 6.6 15H9z"/></symbol>
+      <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path fill="currentColor" stroke="none" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2.2"/><rect x="13" y="4" width="7" height="7" rx="2.2"/><rect x="4" y="13" width="7" height="7" rx="2.2"/><rect x="13" y="13" width="7" height="7" rx="2.2"/></symbol>
+      <symbol id="i-install" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="3.5"/><path class="arrow" d="M12 7.5v6.5"/><path class="arrow" d="M9 11.2l3 3 3-3"/><path d="M10 17.5h4"/></symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5h9.9a4.1 4.1 0 0 0 .5-8.2 6 6 0 0 0-11.6 1.7 3.3 3.3 0 0 0 1.2 6.5z"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4.2L19.3 8.9a2.9 2.9 0 0 0-4.2-4.2L4 15.8V20z"/><path d="M13.6 6.3l4.1 4.1"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><circle cx="17.5" cy="5.8" r="2.4"/><circle cx="6.5" cy="12" r="2.4"/><circle cx="17.5" cy="18.2" r="2.4"/><path d="M8.6 10.8l6.8-3.8M8.6 13.2l6.8 3.8"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.4 4.4L19 7.4"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11 3.5l1.7 5.1 5.1 1.7-5.1 1.7L11 17.1l-1.7-5.1-5.1-1.7 5.1-1.7L11 3.5z"/><path fill="currentColor" stroke="none" d="M18.2 14.6l.75 2.15 2.15.75-2.15.75-.75 2.15-.75-2.15-2.15-.75 2.15-.75.75-2.15z"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.5 15.5l4.5 4.5"/></symbol>
+      <!-- Agent marks -->
+      <symbol id="i-scout" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4l4.6 4.6"/><path d="M7.4 10.6a3.2 3.2 0 0 1 3.2-3.2"/></symbol>
+      <symbol id="i-quill" viewBox="0 0 24 24"><path d="M19.8 4.2c-7.6 0-12.4 4.8-13.3 12L5 20"/><path d="M19.8 4.2c0 7.1-4.6 11.6-11.8 12.3"/><path d="M9.6 14.4l4.8-4.8"/></symbol>
+      <symbol id="i-atlas" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path fill="currentColor" stroke="none" d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1z"/></symbol>
+      <symbol id="i-sage" viewBox="0 0 24 24"><path d="M4 20h16"/><rect x="5.6" y="12.2" width="3.2" height="5.8" rx="1.1"/><rect x="10.4" y="8" width="3.2" height="10" rx="1.1"/><rect x="15.2" y="4.6" width="3.2" height="13.4" rx="1.1"/></symbol>
+      <symbol id="i-echo" viewBox="0 0 24 24"><path d="M4.5 7a2.6 2.6 0 0 1 2.6-2.6h9.8A2.6 2.6 0 0 1 19.5 7v6.6a2.6 2.6 0 0 1-2.6 2.6h-5.8L6.6 20v-3.8a2.6 2.6 0 0 1-2.1-2.6V7z"/><path d="M8.6 9.4h6.8M8.6 12.3h4.2"/></symbol>
+      <symbol id="i-nova" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11 3.5l1.9 5.4 5.4 1.9-5.4 1.9L11 18.1l-1.9-5.4-5.4-1.9 5.4-1.9L11 3.5z"/><circle cx="18.6" cy="17.8" r="1.9"/></symbol>
+    </defs>
+  </svg>
+  <!-- Aurora: soft moving light behind the glass panels -->
+  <div class="aurora" aria-hidden="true" data-gain="0.42"><i class="a1"></i><i class="a2"></i><i class="a3"></i><i class="a4"></i><span class="grain"></span></div>
+  <div class="app" id="app">
+    <!-- Sidebar -->
+    <aside class="side" id="side">
+      <a class="brand" href="/"><span class="brand-mark"></span>Nexa <small>Studio</small></a>
+      <div class="side-label">Agents</div>
+      <nav class="agent-nav" id="agentNav"></nav>
+      <div class="side-foot">
+        <button class="side-link" id="aboutBtn"><svg class="i"><use href="#i-sparkle"/></svg> About you</button>
+        <button class="side-link" id="paletteBtn"><svg class="i"><use href="#i-command"/></svg> Command menu <kbd id="kbdHint">Ctrl K</kbd></button>
+        <button class="side-link account" id="accountBtn" hidden><svg class="i"><use href="#i-cloud"/></svg><span class="acc-dot" id="accDot"></span><span id="accLabel">Sign in to sync</span></button>
+        <button class="side-link install" id="installBtn" hidden><svg class="i"><use href="#i-install"/></svg> Install Nexa app</button>
+        <a class="side-link" href="dashboard/"><svg class="i"><use href="#i-grid"/></svg> Dashboard</a>
+        <a class="side-link" href="/"><svg class="i"><use href="#i-arrow-left"/></svg> Back to website</a>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="bar">
+        <button class="icon-btn only-mobile" id="sideToggle" aria-label="Open menu"><svg class="i"><use href="#i-menu"/></svg></button>
+        <div class="bar-title" id="barTitle"></div>
+        <div class="bar-actions">
+          <button class="icon-btn" id="exportBtn" title="Download as Markdown"><svg class="i"><use href="#i-download"/></svg><span class="hide-mobile">Export</span></button>
+          <button class="icon-btn" id="clearBtn" title="Start a new chat"><svg class="i"><use href="#i-plus"/></svg><span class="hide-mobile">New chat</span></button>
+          <button class="icon-btn on" id="wsToggle" title="Workspace"><svg class="i"><use href="#i-panel"/></svg><span class="hide-mobile">Workspace</span></button>
+        </div>
+      </header>
+
+      <section class="chat-view" id="chatView">
+        <div class="dropzone" id="dropzone" hidden>
+          <div class="dz-inner"><div class="dz-ico"><svg class="i"><use href="#i-upload"/></svg></div><b>Drop your file here</b><span>PDF or image to ask about it · CSV for data · TXT for text</span></div>
+        </div>
+        <div class="scroll" id="scroll"><div class="thread" id="thread"></div></div>
+        <div class="composer-wrap">
+          <div class="composer-inner">
+            <div class="slash" id="slash" hidden></div>
+            <div class="paused-bar" id="pausedBar" hidden></div>
+            <form class="composer" id="composer">
+              <button type="button" class="attach" id="attachBtn" title="Attach a PDF, image, CSV or text file" aria-label="Attach a file"><svg class="i"><use href="#i-clip"/></svg></button>
+              <input type="file" id="attachFile" accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.heif,.csv,.tsv,.txt,.md,application/pdf,image/png,image/jpeg,image/webp,text/csv,text/plain,text/markdown" hidden />
+              <button type="button" class="task-toggle" id="taskBtn" aria-pressed="false" title="Task mode: the agent plans, searches, reads pages and delivers a report"><svg class="i"><use href="#i-target"/></svg><span>Task</span></button>
+              <div class="att-chip" id="attChip" hidden></div>
+              <textarea id="input" rows="1" placeholder="Message…" autocomplete="off"></textarea>
+              <button class="send" id="sendBtn" type="submit" aria-label="Send"><svg class="i"><use href="#i-arrow-up"/></svg></button>
+            </form>
+            <div class="hint" id="hint">Enter to send · Shift + Enter for a new line · type <b>/</b> for shortcuts</div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Workspace -->
+    <aside class="ws" id="ws">
+      <div class="ws-head"><h3>Workspace</h3><button class="icon-btn" id="wsClose" style="margin-left:auto" aria-label="Close workspace"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <div class="ws-tabs">
+        <button class="ws-tab active" data-tab="saved">Saved<i class="pip" id="pipSaved"></i></button>
+        <button class="ws-tab" data-tab="tasks">Tasks<i class="pip" id="pipTasks"></i></button>
+        <button class="ws-tab" data-tab="history">History</button>
+      </div>
+      <div class="ws-body" id="wsBody"></div>
+    </aside>
+  </div>
+
+  <div class="overlay" id="overlay"></div>
+  <div class="palette" id="palette" role="dialog" aria-label="Command menu">
+    <input id="palInput" placeholder="Search agents and actions…" autocomplete="off" />
+    <div class="pal-list" id="palList"></div>
+  </div>
+  <!-- Agent Builder -->
+  <div class="builder" id="builder" hidden>
+    <div class="builder-sheet" role="dialog" aria-modal="true" aria-labelledby="bTitle">
+      <header class="builder-head">
+        <div>
+          <h2 id="bTitle">Create an agent</h2>
+          <p>Give it a skill, a personality and its own knowledge.</p>
+        </div>
+        <button class="icon-btn" id="bClose" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+      </header>
+      <div class="builder-body">
+        <form class="builder-form" id="bForm" autocomplete="off">
+          <div class="b-templates" id="bTemplates"></div>
+
+          <div class="b-row">
+            <label class="b-field grow"><span>Name</span><input name="name" maxlength="24" required placeholder="Coffee Corner Helper" /></label>
+            <label class="b-field grow"><span>Role tagline</span><input name="tag" maxlength="40" placeholder="Answers customer questions" /></label>
+          </div>
+
+          <div class="b-field"><span>Icon</span><div class="b-icons" id="bIcons"></div></div>
+          <div class="b-field"><span>Color</span><div class="b-colors" id="bColors"></div></div>
+
+          <div class="b-field"><span>Core skill <em>which brain does it use?</em></span><div class="b-skills" id="bSkills"></div></div>
+
+          <div class="b-field"><span>Tone of voice</span><div class="b-chips" id="bTones"></div></div>
+
+          <div class="b-row">
+            <label class="b-field grow"><span>Focus topic <em>used when a message has no topic</em></span><input name="focus" maxlength="40" placeholder="our coffee shop" /></label>
+            <label class="b-field grow"><span>Signature <em>optional</em></span><input name="signature" maxlength="60" placeholder="The Coffee Corner team" /></label>
+          </div>
+
+          <label class="b-field"><span>Greeting</span><input name="greeting" maxlength="140" placeholder="Hi! Ask me anything about our menu and opening hours." /></label>
+
+          <label class="b-field"><span>Starter prompts <em>one per line, shown as buttons</em></span><textarea name="starters" rows="3" placeholder="What time do you open?&#10;Do you have oat milk?"></textarea></label>
+
+          <div class="b-field b-docs-field">
+            <span>Documents <em>your agent answers from these: PDF, TXT, MD or a photo of a page</em></span>
+            <div class="b-docs" id="bDocs"></div>
+            <button type="button" class="b-add" id="bAddDoc"><svg class="i"><use href="#i-upload"/></svg> Add documents</button>
+            <input type="file" id="bDocFile" multiple hidden accept=".pdf,.txt,.md,.markdown,.csv,.png,.jpg,.jpeg,.webp,application/pdf,text/plain,text/markdown,text/csv,image/png,image/jpeg,image/webp" />
+          </div>
+
+          <div class="b-field">
+            <span>Quick answers <em>when a message matches, the agent answers with your text</em></span>
+            <div class="b-knowledge" id="bKnowledge"></div>
+            <button type="button" class="b-add" id="bAddK"><svg class="i"><use href="#i-plus"/></svg> Add knowledge</button>
+          </div>
+
+          <div class="b-actions">
+            <button type="button" class="b-delete" id="bDelete" hidden>Delete agent</button>
+            <button type="button" class="icon-btn" id="bShare" hidden><svg class="i"><use href="#i-share"/></svg> Share</button>
+            <span class="spacer"></span>
+            <button type="button" class="icon-btn" id="bCancel">Cancel</button>
+            <button type="submit" class="b-save" id="bSave">Create agent <svg class="i"><use href="#i-sparkle"/></svg></button>
+          </div>
+        </form>
+
+        <aside class="builder-preview">
+          <div class="pv-label">Live preview</div>
+          <div class="pv-card" id="pvCard"></div>
+          <div class="pv-chat" id="pvChat"></div>
+          <div class="pv-test">
+            <input id="pvInput" placeholder="Test a message…" />
+            <button type="button" id="pvSend">Try</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share / import -->
+  <div class="lite" id="shareModal" hidden>
+    <div class="lite-box" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+      <header class="lite-head"><h3 id="shareTitle">Share agent</h3><button class="icon-btn" data-close-lite aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
+      <p class="lite-sub">Anyone with this link can add a copy of this agent to their own Studio. Your chats and documents are never shared.</p>
+      <div class="share-card" id="shareCard"></div>
+      <div class="share-link"><input id="shareLink" readonly aria-label="Share link" /><button type="button" id="copyLink">Copy link</button></div>
+      <div class="lite-actions"><button type="button" class="icon-btn" id="downloadAgent"><svg class="i"><use href="#i-download"/></svg> Download file</button></div>
+    </div>
+  </div>
+  <div class="lite" id="importModal" hidden>
+    <div class="lite-box" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+      <header class="lite-head"><h3 id="importTitle">Add a shared agent</h3><button class="icon-btn" data-close-lite aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
+      <p class="lite-sub">Someone shared this agent with you. Take a look before adding it.</p>
+      <div class="share-card" id="importCard"></div>
+      <div class="lite-actions"><button type="button" class="icon-btn" data-close-lite>Not now</button><button type="button" class="b-save" id="importConfirm">Add to my agents</button></div>
+    </div>
+  </div>
+  <input type="file" id="importFile" accept=".json,application/json" hidden />
+
+  <!-- First visit tour -->
+  <div class="tour" id="tour" hidden>
+    <div class="tour-hole" id="tourHole"></div>
+    <div class="tour-card" id="tourCard" role="dialog" aria-live="polite"></div>
+  </div>
+
+  <!-- Account -->
+  <div class="lite" id="aboutModal" hidden>
+    <div class="lite-box about-box" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <header class="lite-head"><h3 id="aboutTitle">About you</h3><button class="icon-btn" data-close-lite aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
+      <p class="lite-sub">Tell your agents who you are and how you like answers. Every agent uses this in every chat and task. It syncs with your account and you can change it any time.</p>
+      <textarea id="aboutText" rows="6" maxlength="800" placeholder="I run a small coffee brand in Lisbon. I write in English, I like short answers with bullet points, and my audience is young professionals."></textarea>
+      <div class="about-ex"><span>Add:</span>
+        <button type="button" data-about-ex="I like short answers with bullet points.">Short answers</button>
+        <button type="button" data-about-ex="Explain things simply, I am not technical.">Explain simply</button>
+        <button type="button" data-about-ex="Reply in Bahasa Indonesia.">Reply in Indonesian</button>
+        <button type="button" data-about-ex="My work: ">My work</button>
+      </div>
+      <div class="about-foot"><span id="aboutCount"></span><button type="button" class="b-save" id="aboutSave">Save memory</button></div>
+    </div>
+  </div>
+
+  <div class="lite" id="accountModal" hidden>
+    <div class="lite-box" role="dialog" aria-modal="true" aria-labelledby="accTitle">
+      <header class="lite-head"><h3 id="accTitle">Your account</h3><button class="icon-btn" data-close-lite aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
+      <div id="accBody"></div>
+    </div>
+  </div>
+
+  <!-- Voice settings -->
+  <div class="lite" id="voiceModal" hidden>
+    <div class="lite-box" role="dialog" aria-modal="true" aria-labelledby="voiceTitle">
+      <header class="lite-head"><h3 id="voiceTitle">Voice settings</h3><button class="icon-btn" data-close-lite aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
+      <p class="lite-sub">Replies are only read out loud when you press Listen, unless you switch on auto read below.</p>
+      <label class="v-field"><span>English voice</span><select id="vEn"></select></label>
+      <label class="v-field"><span>Indonesian voice</span><select id="vId"></select></label>
+      <div class="v-field"><span>Speed</span><div class="seg" id="vRate"><button type="button" data-rate="0.85">Slower</button><button type="button" data-rate="1">Normal</button><button type="button" data-rate="1.15">Faster</button></div></div>
+      <label class="v-toggle"><input type="checkbox" id="vAuto" /><span><b>Auto read new replies</b><small>Off by default. Nothing plays unless you turn this on.</small></span></label>
+      <div class="lite-actions"><button type="button" class="icon-btn" id="vSampleId"><svg class="i"><use href="#i-volume"/></svg> Contoh Indonesia</button><button type="button" class="b-save" id="vSample"><svg class="i"><use href="#i-volume"/></svg> Play a sample</button></div>
+    </div>
+  </div>
+
+  <!-- Share as image -->
+  <div class="lite" id="cardModal" hidden>
+    <div class="lite-box wide" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
+      <header class="lite-head"><h3 id="cardTitle">Share as image</h3><button class="icon-btn" data-close-lite aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
+      <div class="card-opts">
+        <div class="seg" id="cardFormat"><button type="button" data-fmt="square" class="sel">Square</button><button type="button" data-fmt="story">Story</button></div>
+        <div class="seg" id="cardStyle"><button type="button" data-sty="aurora" class="sel">Aurora</button><button type="button" data-sty="midnight">Midnight</button><button type="button" data-sty="paper">Paper</button></div>
+      </div>
+      <div class="card-preview"><canvas id="cardCanvas" width="1080" height="1080"></canvas></div>
+      <div class="lite-actions"><button type="button" class="icon-btn" id="cardCopy"><svg class="i"><use href="#i-copy"/></svg> Copy image</button><button type="button" class="b-save" id="cardDownload"><svg class="i"><use href="#i-download"/></svg> Download PNG</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="engine.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+  <script src="studio.js"></script>
+  <script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("/sw.js").catch(() => {});</script>
+  <script src="aurora-motion.js" defer></script>
+  <script src="aurora-gl.js" defer></script>
+</body>
+</html>

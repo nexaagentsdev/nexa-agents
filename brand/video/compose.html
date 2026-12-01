@@ -1,0 +1,243 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/webm-muxer@5.0.3/build/webm-muxer.js"></script>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// Nexa product tutorial video: drawn frame by frame on a canvas and encoded with WebCodecs.
+const W = 1920, H = 1080, FPS = 30;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const MINT = "#3ee6a8", TEXT = "#eef3f6", MUTED = "#93a1b0", BG = "#03060a";
+
+const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+const easeIO = (t) => { t = Math.min(1, Math.max(0, t)); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const clamp01 = (t) => Math.min(1, Math.max(0, t));
+const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("load " + src)); i.src = src; });
+
+// ---------- scene plan ----------
+const STEPS = [
+  { label: "Step one", title: "Pick an agent", sub: "Six specialists for research, writing, planning, data, support and ideas.", d: 5.2,
+    shots: [{ k: "02-studio", crop: [0, 0, 2160, 1350], focus: [0.28, 0.42] }] },
+  { label: "Step two", title: "Ask anything", sub: "Answers come with live sources, and real market data when you ask about a stock.", d: 5.6,
+    shots: [{ k: "03-market", crop: [700, 100, 1460, 1000], focus: [0.45, 0.3] }] },
+  { label: "Step three", title: "Hand over a goal", sub: "Task mode plans, searches the web, reads pages and delivers a finished report.", d: 6.6,
+    shots: [{ k: "04-task-running", crop: [700, 110, 1460, 760], focus: [0.4, 0.35] }, { k: "05-task-report", crop: [700, 100, 1460, 1000], focus: [0.5, 0.5] }] },
+  { label: "Step four", title: "Go deep", sub: "Deep research cross-checks many sources into a report with chapters, ready as a PDF.", d: 6.6,
+    shots: [{ k: "06-deep-running", crop: [700, 110, 1460, 900], focus: [0.4, 0.35] }, { k: "07-deep-report", crop: [700, 100, 1460, 1000], focus: [0.5, 0.3] }] },
+  { label: "Step five", title: "Teach it your documents", sub: "Build your own agent. It answers only from your files and shows the source.", d: 6.8,
+    shots: [{ k: "08-builder-docs", crop: [0, 0, 2160, 1350], focus: [0.4, 0.55] }, { k: "09-knowledge-answer", crop: [700, 100, 1460, 700], focus: [0.5, 0.45] }] },
+  { label: "Step six", title: "Keep track", sub: "A dashboard for everything your agents did, and an app for your phone.", d: 5.6,
+    shots: [{ k: "10-dashboard", crop: [0, 0, 2160, 1350], focus: [0.5, 0.4] }], phone: "11-phone" },
+];
+const SCENES = [{ type: "intro", d: 4.6 }, { type: "meet", d: 4.2 }, ...STEPS.map((s, i) => ({ type: "step", i, d: s.d })), { type: "outro", d: 5.8 }];
+let acc = 0; for (const s of SCENES) { s.t0 = acc; acc += s.d; }
+const TOTAL = acc;
+
+// ---------- assets ----------
+const IMG = {};
+async function loadAll() {
+  const keys = ["01-landing", "02-studio", "03-market", "04-task-running", "05-task-report", "06-deep-running", "07-deep-report", "08-builder-docs", "09-knowledge-answer", "10-dashboard", "11-phone"];
+  await Promise.all(keys.map(async (k) => { IMG[k] = await load(`shots/${k}.png`); }));
+  IMG.knot = await load("../nexa-chrome-knot.png");
+  // Hide the test account email in the sidebar of studio screenshots
+  for (const k of ["02-studio", "03-market", "04-task-running", "05-task-report", "06-deep-running", "07-deep-report", "09-knowledge-answer"]) {
+    const c = document.createElement("canvas"); c.width = IMG[k].width; c.height = IMG[k].height;
+    const x = c.getContext("2d"); x.drawImage(IMG[k], 0, 0);
+    const s = c.width / 2000;
+    const col = x.getImageData(Math.round(200 * s), Math.round(1000 * s), 1, 1).data;
+    x.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`; x.fillRect(Math.round(60 * s), Math.round(1015 * s), Math.round(290 * s), Math.round(45 * s));
+    IMG[k] = c;
+  }
+  // Knot with soft edges so it melts into the background
+  const kc = document.createElement("canvas"); kc.width = kc.height = 1000; const kx = kc.getContext("2d");
+  kx.drawImage(IMG.knot, 0, 0);
+  kx.globalCompositeOperation = "destination-in";
+  const rg = kx.createRadialGradient(500, 500, 250, 500, 500, 500); rg.addColorStop(0, "rgba(0,0,0,1)"); rg.addColorStop(1, "rgba(0,0,0,0)");
+  kx.fillStyle = rg; kx.fillRect(0, 0, 1000, 1000);
+  IMG.knotSoft = kc;
+  // Aurora blobs, baked once
+  const blob = (c1, r) => { const b = document.createElement("canvas"); b.width = b.height = r * 2; const bx = b.getContext("2d"); const g = bx.createRadialGradient(r, r, 0, r, r, r); g.addColorStop(0, c1); g.addColorStop(1, "rgba(0,0,0,0)"); bx.fillStyle = g; bx.fillRect(0, 0, r * 2, r * 2); return b; };
+  IMG.b1 = blob("rgba(46,214,150,0.42)", 700); IMG.b2 = blob("rgba(124,108,240,0.30)", 620); IMG.b3 = blob("rgba(30,170,140,0.28)", 560);
+  // Window shadow, baked per size on demand
+}
+const shadowCache = new Map();
+function shadowFor(w, h, r) {
+  const key = `${w}x${h}`; if (shadowCache.has(key)) return shadowCache.get(key);
+  const pad = 90, c = document.createElement("canvas"); c.width = w + pad * 2; c.height = h + pad * 2;
+  const x = c.getContext("2d"); x.shadowColor = "rgba(0,0,0,0.6)"; x.shadowBlur = 70; x.shadowOffsetY = 30;
+  x.fillStyle = "#000"; rr(x, pad, pad, w, h, r); x.fill();
+  x.shadowColor = "rgba(62,230,168,0.18)"; x.shadowBlur = 90; x.shadowOffsetY = 0; x.fill();
+  const o = { c, pad }; shadowCache.set(key, o); return o;
+}
+function rr(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
+
+// ---------- drawing helpers ----------
+function background(t) {
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.drawImage(IMG.b1, -300 + Math.sin(t * 0.25) * 160, -520 + Math.cos(t * 0.2) * 90);
+  ctx.drawImage(IMG.b2, 1060 + Math.cos(t * 0.22) * 180, 260 + Math.sin(t * 0.18) * 120);
+  ctx.drawImage(IMG.b3, 420 + Math.sin(t * 0.17) * 220, 560 + Math.cos(t * 0.24) * 80);
+  ctx.globalCompositeOperation = "source-over";
+  // fine vignette
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 1.0); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.55)");
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+function text(str, x, y, { size = 40, weight = 700, color = TEXT, alpha = 1, align = "left", max = 0, lh = 1.25, track = 0 } = {}) {
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "alphabetic";
+  ctx.font = `${weight} ${size}px Inter, Arial, sans-serif`;
+  if (track) ctx.letterSpacing = `${track}px`;
+  const lines = [];
+  if (max) { let cur = ""; for (const w of str.split(" ")) { const tryL = cur ? cur + " " + w : w; if (ctx.measureText(tryL).width > max && cur) { lines.push(cur); cur = w; } else cur = tryL; } if (cur) lines.push(cur); } else lines.push(str);
+  lines.forEach((l, i) => ctx.fillText(l, x, y + i * size * lh));
+  ctx.restore();
+  return lines.length * size * lh;
+}
+// A browser-style window showing part of a screenshot, gently zooming toward a focus point
+function windowShot(img, crop, focus, x, y, w, zoomT, alpha) {
+  const [cx, cy, cw, ch] = crop; const bar = 38, h = Math.round(w * (ch / cw)) + bar, r = 20;
+  const sh = shadowFor(w, h, r);
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.drawImage(sh.c, x - sh.pad, y - sh.pad);
+  ctx.save(); rr(ctx, x, y, w, h, r); ctx.clip();
+  ctx.fillStyle = "#0b0f14"; ctx.fillRect(x, y, w, bar);
+  [["#ff5f57", 0], ["#febc2e", 1], ["#28c840", 2]].forEach(([c, i]) => { ctx.fillStyle = c; ctx.globalAlpha = alpha * 0.9; ctx.beginPath(); ctx.arc(x + 24 + i * 20, y + bar / 2, 6, 0, Math.PI * 2); ctx.fill(); });
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = "rgba(255,255,255,0.06)"; rr(ctx, x + w / 2 - 140, y + 8, 280, 22, 11); ctx.fill();
+  ctx.fillStyle = "rgba(233,238,243,0.6)"; ctx.font = "500 13px Inter, Arial"; ctx.textAlign = "center"; ctx.fillText("nexaagents.com", x + w / 2, y + 24);
+  const z = 1 + 0.07 * easeIO(zoomT);
+  const sw = cw / z, shh = ch / z;
+  const sx = cx + (cw - sw) * focus[0], sy = cy + (ch - shh) * focus[1];
+  ctx.drawImage(img, sx, sy, sw, shh, x, y + bar, w, h - bar);
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1.5; rr(ctx, x + 0.75, y + 0.75, w - 1.5, h - 1.5, r); ctx.stroke();
+  ctx.restore();
+  return h;
+}
+function phone(img, x, y, w, alpha, lift) {
+  const h = Math.round(w * img.height / img.width), r = 44, bez = 12;
+  ctx.save(); ctx.globalAlpha = alpha;
+  const sh = shadowFor(w + bez * 2, h + bez * 2, r + bez);
+  ctx.drawImage(sh.c, x - bez - sh.pad, y - bez - sh.pad + lift);
+  ctx.fillStyle = "#0a0d11"; rr(ctx, x - bez, y - bez + lift, w + bez * 2, h + bez * 2, r + bez); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.save(); rr(ctx, x, y + lift, w, h, r); ctx.clip(); ctx.drawImage(img, x, y + lift, w, h); ctx.restore();
+  ctx.restore();
+}
+function stepDots(active, alpha) {
+  const n = STEPS.length, gap = 14, wA = 46, wI = 12, total = wA + (n - 1) * wI + (n - 1) * gap;
+  let x = W / 2 - total / 2; const y = H - 56;
+  ctx.save(); ctx.globalAlpha = alpha;
+  for (let i = 0; i < n; i++) { const w = i === active ? wA : wI; ctx.fillStyle = i === active ? MINT : i < active ? "rgba(62,230,168,0.45)" : "rgba(255,255,255,0.18)"; rr(ctx, x, y, w, 8, 4); ctx.fill(); x += w + gap; }
+  ctx.restore();
+}
+
+// ---------- scenes ----------
+function intro(p, t) {
+  const a = ease(p / 0.25) * (1 - clamp01((p - 0.9) / 0.1));
+  const s = 0.86 + 0.14 * ease(p / 0.35);
+  const size = 520 * s;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.translate(W / 2, H / 2 - 60); ctx.rotate(Math.sin(t * 0.6) * 0.04);
+  ctx.drawImage(IMG.knotSoft, -size / 2, -size / 2, size, size);
+  ctx.restore();
+  const ta = ease((p - 0.25) / 0.2) * (1 - clamp01((p - 0.9) / 0.1));
+  text("Nexa", W / 2, H / 2 + 250 - 20 * (1 - ta), { size: 92, weight: 800, align: "center", alpha: ta, track: -2 });
+  const sa = ease((p - 0.4) / 0.2) * (1 - clamp01((p - 0.9) / 0.1));
+  text("AI agents that do the real work", W / 2, H / 2 + 318, { size: 34, weight: 500, color: MUTED, align: "center", alpha: sa });
+}
+function meet(p, t) {
+  const a = ease(p / 0.18) * (1 - clamp01((p - 0.88) / 0.12));
+  text("HOW TO USE NEXA", W / 2, 150, { size: 22, weight: 700, color: MINT, align: "center", alpha: a, track: 6 });
+  text("Your team of AI agents, in one studio", W / 2, 218, { size: 54, weight: 800, align: "center", alpha: a, track: -1 });
+  const w = 1320, x = (W - w) / 2, y = 290 + 40 * (1 - ease(p / 0.35));
+  windowShot(IMG["01-landing"], [0, 0, 2160, 1350], [0.5, 0.2], x, y, w, p, a);
+}
+function step(i, p, t) {
+  const S = STEPS[i];
+  const inA = ease(p / 0.14), out = 1 - clamp01((p - 0.92) / 0.08), a = inA * out;
+  // text column
+  const tx = 130, ty = 360;
+  text(S.label.toUpperCase(), tx, ty - 40 * (1 - ease(p / 0.16)), { size: 22, weight: 700, color: MINT, alpha: a, track: 5 });
+  const th = text(S.title, tx, ty + 78 - 30 * (1 - ease((p - 0.04) / 0.16)), { size: 70, weight: 800, max: 560, lh: 1.08, alpha: ease((p - 0.04) / 0.16) * out, track: -1.5 });
+  text(S.sub, tx, ty + 78 + th + 10 - 20 * (1 - ease((p - 0.1) / 0.18)), { size: 28, weight: 500, color: MUTED, max: 540, lh: 1.45, alpha: ease((p - 0.1) / 0.18) * out });
+  // screenshots: one, or two with a crossfade halfway
+  const wx = 760, ww = S.phone ? 900 : 1040;
+  const shots = S.shots;
+  const drawShot = (sh, alpha, zt, rise) => { const h = Math.round(ww * (sh.crop[3] / sh.crop[2])) + 38; const y = Math.max(130, (H - h) / 2 - 20) + rise; windowShot(IMG[sh.k], sh.crop, sh.focus, wx, y, ww, zt, alpha); };
+  const rise = 50 * (1 - ease(p / 0.2));
+  if (shots.length === 1) drawShot(shots[0], a, p, rise);
+  else {
+    // The first view lifts away and fades out before the second rises in, so they never sit on top of each other
+    const mOut = clamp01((p - 0.44) / 0.07), mIn = clamp01((p - 0.5) / 0.1);
+    if (mOut < 1) drawShot(shots[0], a * (1 - ease(mOut)), clamp01(p / 0.5), rise - 40 * ease(mOut));
+    if (mIn > 0) drawShot(shots[1], a * ease(mIn), clamp01((p - 0.5) / 0.5), 40 * (1 - ease(mIn)));
+  }
+  if (S.phone) { const pa = ease((p - 0.25) / 0.2) * out; phone(IMG[S.phone], 1560, 210, 250, pa, 60 * (1 - ease((p - 0.25) / 0.25))); }
+  stepDots(i, a);
+}
+function outro(p, t) {
+  const a = ease(p / 0.2);
+  const size = 300;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 330); ctx.rotate(Math.sin(t * 0.6) * 0.04); ctx.drawImage(IMG.knotSoft, -size / 2, -size / 2, size, size); ctx.restore();
+  text("Nexa", W / 2, 560, { size: 84, weight: 800, align: "center", alpha: ease((p - 0.08) / 0.2), track: -2 });
+  text("AI agents that do the real work.", W / 2, 625, { size: 34, weight: 500, color: MUTED, align: "center", alpha: ease((p - 0.16) / 0.2) });
+  const la = ease((p - 0.3) / 0.2);
+  ctx.save(); ctx.globalAlpha = la; ctx.font = "600 28px Inter, Arial"; const label = "nexaagents.dev"; const lw = ctx.measureText(label).width + 64;
+  ctx.strokeStyle = "rgba(62,230,168,0.7)"; ctx.lineWidth = 2; rr(ctx, W / 2 - lw / 2, 700, lw, 64, 32); ctx.stroke();
+  ctx.fillStyle = "rgba(62,230,168,0.08)"; ctx.fill(); ctx.restore();
+  text(label, W / 2, 742, { size: 28, weight: 600, color: TEXT, align: "center", alpha: la });
+  text("Research · Tasks · Deep research · Your documents · Live market data", W / 2, 840, { size: 22, weight: 500, color: "rgba(233,238,243,0.55)", align: "center", alpha: ease((p - 0.42) / 0.2) });
+  // fade to black at the very end
+  const end = clamp01((p - 0.9) / 0.1); if (end > 0) { ctx.fillStyle = `rgba(0,0,0,${end})`; ctx.fillRect(0, 0, W, H); }
+}
+function draw(t) {
+  background(t);
+  const s = SCENES.find((x) => t >= x.t0 && t < x.t0 + x.d) || SCENES[SCENES.length - 1];
+  const p = clamp01((t - s.t0) / s.d);
+  if (s.type === "intro") intro(p, t); else if (s.type === "meet") meet(p, t); else if (s.type === "step") step(s.i, p, t); else outro(p, t);
+}
+
+// ---------- encode ----------
+window.status = "loading";
+(async () => {
+  try {
+    await document.fonts.load("800 64px Inter"); await document.fonts.load("500 28px Inter"); await document.fonts.load("700 22px Inter"); await document.fonts.load("600 28px Inter");
+    await loadAll();
+    draw(2.4); window.poster = cv.toDataURL("image/png");
+    // Preview mode: compose.html#frames=2.4,12 just draws those moments for checking
+    const fm = location.hash.match(/frames=([0-9.,]+)/);
+    if (fm) { window.frames = fm[1].split(",").map(Number).map((t) => { draw(t); return cv.toDataURL("image/jpeg", 0.85); }); window.status = "frames"; return; }
+    let kind = null, cfg = null;
+    const avc = { codec: "avc1.640028", width: W, height: H, bitrate: 1_350_000, framerate: FPS, bitrateMode: "variable", latencyMode: "quality", avc: { format: "avc" } };
+    const vp9 = { codec: "vp09.00.40.08", width: W, height: H, bitrate: 1_300_000, framerate: FPS, latencyMode: "quality" };
+    if ((await VideoEncoder.isConfigSupported(avc)).supported) { kind = "mp4"; cfg = avc; } else if ((await VideoEncoder.isConfigSupported(vp9)).supported) { kind = "webm"; cfg = vp9; }
+    if (!kind) throw new Error("no encoder");
+    const muxer = kind === "mp4"
+      ? new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: "avc", width: W, height: H }, fastStart: "in-memory" })
+      : new WebMMuxer.Muxer({ target: new WebMMuxer.ArrayBufferTarget(), video: { codec: "V_VP9", width: W, height: H, frameRate: FPS } });
+    let encErr = null;
+    const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { encErr = String(e); } });
+    enc.configure(cfg);
+    const frames = Math.round(TOTAL * FPS);
+    window.status = "encoding";
+    for (let f = 0; f < frames; f++) {
+      draw(f / FPS);
+      const vf = new VideoFrame(cv, { timestamp: Math.round((f * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
+      enc.encode(vf, { keyFrame: f % (FPS * 2) === 0 }); vf.close();
+      if (enc.encodeQueueSize > 6) await new Promise((r) => enc.addEventListener("dequeue", r, { once: true }));
+      if (encErr) throw new Error(encErr);
+      window.progress = f / frames;
+    }
+    await enc.flush(); muxer.finalize();
+    window.kind = kind; window.out = new Uint8Array(muxer.target.buffer); window.seconds = TOTAL;
+    window.status = "done";
+  } catch (e) { window.status = "error: " + (e && e.message || e); }
+})();
+window.chunk = (i, size) => { const a = window.out.subarray(i, i + size); let s = ""; for (let j = 0; j < a.length; j += 0x8000) s += String.fromCharCode.apply(null, a.subarray(j, j + 0x8000)); return btoa(s); };
+</script>
+</body></html>

@@ -1,0 +1,23 @@
+{
+  "name": "Nexa Studio",
+  "short_name": "Nexa",
+  "description": "Six specialist AI agents plus the ones you build yourself. Works offline.",
+  "id": "/agents.html",
+  "start_url": "/agents.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#08090e",
+  "theme_color": "#08090e",
+  "categories": ["productivity", "business"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Chat with Quill", "short_name": "Quill", "url": "/agents.html?agent=quill" },
+    { "name": "Analyze data with Sage", "short_name": "Sage", "url": "/agents.html?agent=sage" },
+    { "name": "Create an agent", "short_name": "New agent", "url": "/agents.html?new" },
+    { "name": "Dashboard", "short_name": "Dashboard", "url": "/dashboard/" }
+  ]
+}

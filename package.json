@@ -1,0 +1,12 @@
+{
+  "name": "nexa-agents",
+  "private": true,
+  "description": "Nexa: AI agents that do the real work. Root entry for hosting (Railway); the app lives in backend/ and agents-site/.",
+  "scripts": {
+    "postinstall": "npm --prefix backend install --omit=dev",
+    "start": "cd backend && npm start"
+  },
+  "engines": {
+    "node": ">=22.9"
+  }
+}

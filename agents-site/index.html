@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nexa — AI agents that do the work</title>
+  <meta name="description" content="Nexa gives you six specialist AI agents that research, write, plan, analyze and support your customers, with you in control." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#08090e" />
+  <link rel="icon" href="icons/favicon-48.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --bg-2: #efeae2;
+      --card: #ffffff;
+      --ink: #14130f;
+      --muted: #6b665c;
+      --line: #e2dcd1;
+      --accent: #ff5b2e;
+      --accent-ink: #ffffff;
+      --mint: #c9f0dd;
+      --lilac: #e3dcff;
+      --sun: #ffe7a8;
+      --sky: #d5e9ff;
+      --rose: #ffd9e1;
+      --shadow: 0 1px 0 rgba(20,19,15,.04), 0 12px 32px rgba(20,19,15,.07);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12110f; --bg-2: #1a1916; --card: #1d1c19; --ink: #f3efe7; --muted: #a39d91; --line: #2e2c27;
+        --mint: #1f3a2e; --lilac: #2b2747; --sun: #3d3420; --sky: #1e2f44; --rose: #43252d;
+        --shadow: 0 1px 0 rgba(0,0,0,.2), 0 12px 32px rgba(0,0,0,.35);
+      }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; line-height: 1.6; overflow-x: hidden; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; color: inherit; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+    .serif { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; }
+    em.serif { font-style: italic; }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 22px; border-radius: 999px; font-weight: 600; border: 1px solid var(--ink); background: transparent; transition: transform .15s, background .2s, color .2s; white-space: nowrap; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn.solid { background: var(--ink); color: var(--bg); }
+    .btn.accent { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn .arr { transition: transform .2s; }
+    .btn:hover .arr { transform: translateX(3px); }
+
+    /* Nav */
+    header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+    header.scrolled { border-color: var(--line); }
+    .nav { height: 72px; display: flex; align-items: center; gap: 28px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -.01em; }
+    .brand-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); position: relative; }
+    .brand-dot::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--bg); }
+    .menu { display: flex; gap: 26px; color: var(--muted); font-weight: 500; font-size: 15px; margin-left: 12px; }
+    .menu a:hover { color: var(--ink); }
+    .nav-cta { margin-left: auto; display: flex; gap: 10px; }
+    .nav-cta .btn { padding: 10px 18px; font-size: 14px; }
+    .burger { display: none; margin-left: auto; background: none; border: 1px solid var(--line); width: 42px; height: 42px; border-radius: 50%; font-size: 18px; }
+
+    /* Hero */
+    .hero { padding: 80px 0 40px; }
+    .hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 56px; align-items: center; }
+    .kicker { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--muted); padding: 6px 14px 6px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); margin-bottom: 28px; }
+    .kicker b { background: var(--ink); color: var(--bg); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+    .hero h1 { font-size: clamp(48px, 7.4vw, 104px); line-height: .95; letter-spacing: -.035em; margin: 0 0 26px; font-weight: 600; }
+    .hero h1 .serif { font-weight: 400; letter-spacing: -.02em; }
+    .hero h1 .hl { position: relative; white-space: nowrap; }
+    .hero h1 .hl::after { content: ""; position: absolute; left: -2%; right: -2%; bottom: .08em; height: .18em; background: var(--accent); opacity: .85; z-index: -1; border-radius: 4px; transform-origin: left; animation: draw .9s .4s ease both; }
+    @keyframes draw { from { transform: scaleX(0); } }
+    .hero p.lead { font-size: clamp(17px, 1.6vw, 20px); color: var(--muted); max-width: 540px; margin: 0 0 34px; }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .hero-note { margin-top: 22px; color: var(--muted); font-size: 14px; display: flex; gap: 18px; flex-wrap: wrap; }
+    .hero-note span::before { content: "✓ "; color: var(--accent); font-weight: 700; }
+
+    /* Hero visual: agent orbit card */
+    .stage { position: relative; aspect-ratio: 1 / 1.18; }
+    .task-card { position: absolute; inset: 8% 4% 6% 4%; background: var(--card); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--shadow); padding: 22px; display: flex; flex-direction: column; }
+    .task-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .task-head b { font-size: 15px; }
+    .live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #1d9a63; background: var(--mint); padding: 4px 10px; border-radius: 999px; }
+    .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #1d9a63; animation: blink 1.4s infinite; }
+    @keyframes blink { 50% { opacity: .25; } }
+    .goal { background: var(--bg-2); border-radius: 14px; padding: 12px 14px; font-size: 14px; margin-bottom: 14px; }
+    .goal small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+    .steps-live { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .steps-live li { display: flex; align-items: center; gap: 12px; font-size: 14px; padding: 7px 12px; border-radius: 12px; border: 1px solid var(--line); opacity: .45; transition: opacity .4s, background .4s, border-color .4s; }
+    .steps-live li .av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; flex-shrink: 0; }
+    .steps-live li .st { margin-left: auto; font-size: 12px; color: var(--muted); }
+    .steps-live li.active { opacity: 1; border-color: var(--accent); }
+    .steps-live li.done { opacity: 1; }
+    .steps-live li.done .st { color: #1d9a63; font-weight: 600; }
+    .steps-live { flex: 0 0 auto; }
+    .demo-out { margin-top: 12px; flex: 1; font-size: 14px; line-height: 1.5; background: var(--bg-2); border-radius: 14px; padding: 12px 14px; min-height: 84px; border-left: 3px solid var(--accent); }
+    .demo-out:empty { opacity: .4; }
+    .demo-out.typing::after { content: "▍"; color: var(--accent); animation: blink 1s steps(2) infinite; }
+    .float { position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 10px 14px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; animation: bob 5s ease-in-out infinite; }
+    .float.f1 { top: 2%; left: -2%; }
+    .float.f2 { bottom: 2%; right: -2%; animation-delay: -2.5s; }
+    @keyframes bob { 50% { transform: translateY(-8px); } }
+
+    /* Marquee */
+    .marquee { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow: hidden; padding: 18px 0; margin-top: 60px; }
+    .marquee-track { display: flex; gap: 48px; width: max-content; animation: scroll 40s linear infinite; }
+    .marquee span { font-size: 22px; white-space: nowrap; color: var(--muted); }
+    .marquee span.serif { font-size: 26px; color: var(--ink); }
+    @keyframes scroll { to { transform: translateX(-50%); } }
+
+    /* Section heads */
+    section { padding: 110px 0; }
+    .sec-head { display: flex; justify-content: space-between; align-items: end; gap: 40px; margin-bottom: 50px; flex-wrap: wrap; }
+    .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
+    .sec-head h2, .center-head h2 { font-size: clamp(36px, 5vw, 64px); line-height: 1; letter-spacing: -.03em; margin: 0; font-weight: 600; max-width: 720px; }
+    .sec-head p { color: var(--muted); max-width: 380px; margin: 0; font-size: 17px; }
+    .center-head { text-align: center; max-width: 760px; margin: 0 auto 50px; }
+    .center-head p { color: var(--muted); font-size: 17px; margin: 18px auto 0; max-width: 560px; }
+
+    /* Problem / promise */
+    .promise { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .pcol { border-radius: 28px; padding: 36px; border: 1px solid var(--line); }
+    .pcol.before { background: var(--card); }
+    .pcol.after { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .pcol h3 { font-size: 30px; margin: 0 0 20px; font-weight: 400; }
+    .pcol ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+    .pcol li { display: flex; gap: 12px; align-items: flex-start; }
+    .pcol.before li::before { content: "✕"; color: var(--muted); font-weight: 700; }
+    .pcol.after li::before { content: "✓"; color: var(--accent); font-weight: 700; }
+    .pcol.before li { color: var(--muted); }
+
+    /* Bento */
+    .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; }
+    .tile { border-radius: 26px; padding: 30px; border: 1px solid var(--line); position: relative; overflow: hidden; min-height: 250px; display: flex; flex-direction: column; transition: transform .25s; }
+    .tile:hover { transform: translateY(-4px); }
+    .tile .emo { font-size: 34px; margin-bottom: auto; }
+    .tile h3 { font-size: 26px; margin: 26px 0 8px; font-weight: 600; letter-spacing: -.02em; }
+    .tile p { margin: 0; color: var(--muted); }
+    .tile .go { position: absolute; top: 24px; right: 24px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); display: grid; place-items: center; transition: background .2s, color .2s, transform .2s; }
+    .tile:hover .go { background: var(--ink); color: var(--bg); transform: rotate(-45deg); }
+    .t-wide { grid-column: span 4; } .t-narrow { grid-column: span 2; } .t-half { grid-column: span 3; }
+    .c-lilac { background: var(--lilac); } .c-mint { background: var(--mint); } .c-sun { background: var(--sun); }
+    .c-sky { background: var(--sky); } .c-rose { background: var(--rose); } .c-card { background: var(--card); }
+
+    /* Use case tabs */
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 30px; }
+    .tab { border: 1px solid var(--line); background: var(--card); padding: 10px 18px; border-radius: 999px; font-weight: 500; color: var(--muted); }
+    .tab.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .case { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 30px; padding: 20px; box-shadow: var(--shadow); }
+    .case-text { padding: 26px; }
+    .case-text h3 { font-size: 36px; line-height: 1.05; margin: 0 0 16px; font-weight: 400; }
+    .case-text p { color: var(--muted); margin: 0 0 22px; }
+    .case-text ul { margin: 0 0 26px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .case-text li::before { content: "→ "; color: var(--accent); font-weight: 700; }
+    .case-chat { background: var(--bg-2); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 10px; justify-content: center; min-height: 340px; }
+    .bub { max-width: 86%; padding: 11px 15px; border-radius: 18px; font-size: 15px; animation: rise .4s ease both; }
+    .bub.u { align-self: flex-end; background: var(--ink); color: var(--bg); border-bottom-right-radius: 6px; }
+    .bub.a { background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+    .bub.a b { display: block; font-size: 12px; color: var(--accent); margin-bottom: 2px; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+    /* Steps */
+    .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid var(--line); }
+    .flow-item { padding: 34px 30px 10px 0; border-right: 1px solid var(--line); margin-right: 30px; }
+    .flow-item:last-child { border-right: 0; margin-right: 0; }
+    .flow-item .lbl { font-size: 46px; line-height: 1; margin-bottom: 22px; color: var(--accent); }
+    .flow-item h3 { font-size: 24px; margin: 0 0 10px; letter-spacing: -.01em; }
+    .flow-item p { color: var(--muted); margin: 0; }
+
+    /* Trust */
+    .trust { background: var(--ink); color: var(--bg); border-radius: 36px; padding: 70px 56px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 50px; }
+    .trust h2 { font-size: clamp(36px, 4.4vw, 58px); line-height: 1; margin: 0; font-weight: 400; }
+    .trust-list { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 32px; }
+    .trust-list div { border-top: 1px solid color-mix(in srgb, var(--bg) 20%, transparent); padding-top: 16px; }
+    .trust-list b { display: block; margin-bottom: 6px; font-size: 17px; }
+    .trust-list span { color: color-mix(in srgb, var(--bg) 65%, transparent); font-size: 15px; }
+
+    /* FAQ */
+    .faq { max-width: 820px; margin: 0 auto; border-top: 1px solid var(--line); }
+    .qa { border-bottom: 1px solid var(--line); }
+    .qa button { width: 100%; text-align: left; background: none; border: 0; padding: 24px 0; font-size: 20px; font-weight: 500; display: flex; justify-content: space-between; gap: 20px; align-items: center; }
+    .qa .pm { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; flex-shrink: 0; transition: transform .25s, background .2s; }
+    .qa.open .pm { transform: rotate(45deg); background: var(--accent); color: #fff; border-color: var(--accent); }
+    .qa .ans { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s ease; }
+    .qa.open .ans { grid-template-rows: 1fr; }
+    .qa .ans > div { overflow: hidden; }
+    .qa .ans p { margin: 0 0 24px; color: var(--muted); font-size: 17px; max-width: 680px; }
+
+    /* Final CTA */
+    .final { text-align: center; padding: 120px 0 130px; position: relative; }
+    .final h2 { font-size: clamp(48px, 8vw, 120px); line-height: .92; letter-spacing: -.04em; margin: 0 0 26px; font-weight: 600; }
+    .final p { color: var(--muted); font-size: 18px; max-width: 520px; margin: 0 auto 36px; }
+    .join { display: flex; gap: 8px; max-width: 480px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px; box-shadow: var(--shadow); }
+    .join input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 16px; font: inherit; color: var(--ink); outline: none; }
+    .final .alt { margin-top: 18px; font-size: 14px; color: var(--muted); }
+    .final .alt a { text-decoration: underline; text-underline-offset: 3px; }
+
+    footer { border-top: 1px solid var(--line); padding: 40px 0; color: var(--muted); font-size: 14px; }
+    .foot { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: center; }
+    .foot nav { display: flex; gap: 24px; flex-wrap: wrap; }
+    .foot a:hover { color: var(--ink); }
+
+    .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); opacity: 0; background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 999px; transition: all .3s; z-index: 50; font-weight: 500; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .reveal { opacity: 0; transform: translateY(26px); transition: opacity .8s ease, transform .8s ease; }
+    .reveal.in { opacity: 1; transform: none; }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .hero-grid, .promise, .case, .trust { grid-template-columns: 1fr; }
+      .stage { max-width: 460px; width: 100%; margin: 0 auto; }
+      .bento { grid-template-columns: 1fr 1fr; }
+      .t-wide, .t-narrow, .t-half { grid-column: span 2; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-item { border-right: 0; margin-right: 0; border-bottom: 1px solid var(--line); padding-right: 0; padding-bottom: 30px; }
+      .trust { padding: 50px 30px; }
+    }
+    @media (max-width: 820px) {
+      .menu, .nav-cta { display: none; }
+      .burger { display: block; }
+      header.open .menu { display: flex; flex-direction: column; position: absolute; top: 72px; left: 0; right: 0; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 24px 20px; margin: 0; gap: 0; }
+      header.open .menu a { padding: 14px 0; border-bottom: 1px solid var(--line); }
+    }
+    @media (max-width: 560px) {
+      .wrap { padding: 0 16px; }
+      .hero { padding-top: 48px; }
+      section { padding: 76px 0; }
+      .trust-list { grid-template-columns: 1fr; }
+      .pcol { padding: 26px; }
+      .case-text { padding: 10px; }
+      .join { flex-direction: column; border-radius: 22px; }
+      .join input { padding: 12px 14px; }
+      .hero h1 .hl { white-space: normal; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+  <link rel="stylesheet" href="landing-aurora.css" />
+  <link rel="stylesheet" href="aurora-motion.css" />
+  <link rel="stylesheet" href="scroll-fx.css" />
+</head>
+<body>
+  <!-- Nexa icon set: one consistent stroke style, used as <svg class="i"><use href="#i-name"/></svg> -->
+  <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="3"/><path d="M15.5 8.5V6.5a2.5 2.5 0 0 0-2.5-2.5H6.5A2.5 2.5 0 0 0 4 6.5V13a2.5 2.5 0 0 0 2.5 2.5h2"/></symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l5 4v-13l-5 4H4z"/><path class="w1" d="M16 9.5a3.6 3.6 0 0 1 0 5"/><path class="w2" d="M18.6 7a7.3 7.3 0 0 1 0 10"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5.5" width="3.6" height="13" rx="1.3" fill="currentColor" stroke="none"/><rect x="13.9" y="5.5" width="3.6" height="13" rx="1.3" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path style="fill: var(--icon-fill, none)" d="M12 3.8l2.5 5.1 5.6.8-4.05 3.95.95 5.55L12 16.6l-5 2.6.95-5.55L3.9 9.7l5.6-.8L12 3.8z"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><circle cx="9" cy="10" r="1.7"/><path d="M20.5 15.2l-4.3-4.3-8.8 8.6"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 10.5A7.7 7.7 0 0 0 5.6 7.2L4.3 8.6"/><path d="M4.3 4.5v4.1h4.1"/><path d="M4.5 13.5a7.7 7.7 0 0 0 13.9 3.3l1.3-1.4"/><path d="M19.7 19.5v-4.1h-4.1"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path class="arrow" d="M12 4v10.5"/><path class="arrow" d="M7.5 10.2L12 14.7l4.5-4.5"/><path d="M5 19.5h14"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path class="arrow" d="M12 15V4.5"/><path class="arrow" d="M7.5 9L12 4.5 16.5 9"/><path d="M5 19.5h14"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><path class="slide" d="M14.5 4.5v15"/><path class="slide" d="M16.8 9h1.4M16.8 12h1.4"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+      <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5.5"/><path d="M6 11.5l6-6 6 6"/></symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5.5"/><path d="M11.5 6l-6 6 6 6"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h13.5"/><path d="M12.5 6l6 6-6 6"/></symbol>
+      <symbol id="i-clip" viewBox="0 0 24 24"><path d="M19.5 11.4l-7.6 7.6a4.9 4.9 0 0 1-6.9-6.9l8.3-8.3a3.3 3.3 0 0 1 4.6 4.6l-8.3 8.3a1.6 1.6 0 0 1-2.3-2.3l7.6-7.6"/></symbol>
+      <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 9V6.6A2.6 2.6 0 1 0 6.6 9H9zm0 0h6m-6 0v6m6-6V6.6A2.6 2.6 0 1 1 17.4 9H15zm0 0v6m0 0h2.4a2.6 2.6 0 1 1-2.4 2.4V15zm0 0H9m0 0v2.4A2.6 2.6 0 1 1 6.6 15H9z"/></symbol>
+      <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path fill="currentColor" stroke="none" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2.2"/><rect x="13" y="4" width="7" height="7" rx="2.2"/><rect x="4" y="13" width="7" height="7" rx="2.2"/><rect x="13" y="13" width="7" height="7" rx="2.2"/></symbol>
+      <symbol id="i-install" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="3.5"/><path class="arrow" d="M12 7.5v6.5"/><path class="arrow" d="M9 11.2l3 3 3-3"/><path d="M10 17.5h4"/></symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5h9.9a4.1 4.1 0 0 0 .5-8.2 6 6 0 0 0-11.6 1.7 3.3 3.3 0 0 0 1.2 6.5z"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4.2L19.3 8.9a2.9 2.9 0 0 0-4.2-4.2L4 15.8V20z"/><path d="M13.6 6.3l4.1 4.1"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><circle cx="17.5" cy="5.8" r="2.4"/><circle cx="6.5" cy="12" r="2.4"/><circle cx="17.5" cy="18.2" r="2.4"/><path d="M8.6 10.8l6.8-3.8M8.6 13.2l6.8 3.8"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.4 4.4L19 7.4"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11 3.5l1.7 5.1 5.1 1.7-5.1 1.7L11 17.1l-1.7-5.1-5.1-1.7 5.1-1.7L11 3.5z"/><path fill="currentColor" stroke="none" d="M18.2 14.6l.75 2.15 2.15.75-2.15.75-.75 2.15-.75-2.15-2.15-.75 2.15-.75.75-2.15z"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.5 15.5l4.5 4.5"/></symbol>
+      <!-- Agent marks -->
+      <symbol id="i-scout" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4l4.6 4.6"/><path d="M7.4 10.6a3.2 3.2 0 0 1 3.2-3.2"/></symbol>
+      <symbol id="i-quill" viewBox="0 0 24 24"><path d="M19.8 4.2c-7.6 0-12.4 4.8-13.3 12L5 20"/><path d="M19.8 4.2c0 7.1-4.6 11.6-11.8 12.3"/><path d="M9.6 14.4l4.8-4.8"/></symbol>
+      <symbol id="i-atlas" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path fill="currentColor" stroke="none" d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1z"/></symbol>
+      <symbol id="i-sage" viewBox="0 0 24 24"><path d="M4 20h16"/><rect x="5.6" y="12.2" width="3.2" height="5.8" rx="1.1"/><rect x="10.4" y="8" width="3.2" height="10" rx="1.1"/><rect x="15.2" y="4.6" width="3.2" height="13.4" rx="1.1"/></symbol>
+      <symbol id="i-echo" viewBox="0 0 24 24"><path d="M4.5 7a2.6 2.6 0 0 1 2.6-2.6h9.8A2.6 2.6 0 0 1 19.5 7v6.6a2.6 2.6 0 0 1-2.6 2.6h-5.8L6.6 20v-3.8a2.6 2.6 0 0 1-2.1-2.6V7z"/><path d="M8.6 9.4h6.8M8.6 12.3h4.2"/></symbol>
+      <symbol id="i-nova" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11 3.5l1.9 5.4 5.4 1.9-5.4 1.9L11 18.1l-1.9-5.4-5.4-1.9 5.4-1.9L11 3.5z"/><circle cx="18.6" cy="17.8" r="1.9"/></symbol>
+    </defs>
+  </svg>
+  <!-- Aurora: soft moving light behind the glass panels -->
+  <div class="aurora" aria-hidden="true" data-gain="0.5"><i class="a1"></i><i class="a2"></i><i class="a3"></i><i class="a4"></i><span class="grain"></span></div>
+  <header id="top">
+    <div class="wrap nav">
+      <a href="/" class="brand"><span class="brand-dot"></span>Nexa</a>
+      <nav class="menu" id="menu">
+        <a href="#agents">Agents</a>
+        <a href="#use-cases">Use cases</a>
+        <a href="#how">How it works</a>
+        <a href="#faq">FAQ</a>
+        <a href="dashboard/">Dashboard</a>
+      </nav>
+      <div class="nav-cta">
+        <a href="dashboard/" class="btn">Open dashboard</a>
+        <a href="agents.html" class="btn solid">Try an agent</a>
+      </div>
+      <button class="burger" id="burger" aria-label="Open menu"><svg class="i"><use href="#i-menu"/></svg></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="kicker"><b>New</b> Nexa Studio is now open for everyone</div>
+          <h1>Hand off the busywork to <span class="serif"><em class="serif">your</em></span> <span class="hl">AI agents.</span></h1>
+          <p class="lead">Nexa gives you six specialist agents that research, write, plan, analyze and support your customers. Pick one, say what you need, and get a finished result in seconds.</p>
+          <div class="hero-actions">
+            <a href="agents.html" class="btn accent">Talk to an agent <svg class="i"><use href="#i-arrow-right"/></svg></a>
+            <a href="#how" class="btn">See how it works</a>
+          </div>
+          <div class="hero-note"><span>Free to use</span><span>No setup needed</span><span>Works on any device</span></div>
+        </div>
+
+        <div class="stage" aria-hidden="true">
+          <div class="float f1">⌘ K to switch agents</div>
+          <div class="task-card">
+            <div class="task-head"><b><span class="mark" style="background:linear-gradient(135deg,#f2b45a,#b36a28)"><svg class="i"><use href="#i-quill"/></svg></span>Quill · Writing agent</b><span class="live" id="demoState">Working</span></div>
+            <div class="goal"><small>You</small>Write a tweet about remote work</div>
+            <ul class="steps-live" id="liveSteps">
+              <li><span class="av" style="background:var(--lilac)">✓</span>Reading the brief<span class="st">Waiting</span></li>
+              <li><span class="av" style="background:var(--sky)">✓</span>Setting the tone<span class="st">Waiting</span></li>
+              <li><span class="av" style="background:var(--mint)">✓</span>Drafting options<span class="st">Waiting</span></li>
+            </ul>
+            <div class="demo-out" id="demoOut"></div>
+          </div>
+          <div class="float f2">☆ Saved to your workspace</div>
+        </div>
+      </div>
+
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee-track" id="marquee"></div>
+      </div>
+    </section>
+
+    <!-- Promise -->
+    <section>
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div>
+            <div class="eyebrow">Why Nexa</div>
+            <h2>Less juggling. <span class="serif"><em class="serif">More finishing.</em></span></h2>
+          </div>
+          <p>Most AI tools give you answers. Nexa agents take the next step and actually get the work done.</p>
+        </div>
+        <div class="promise">
+          <div class="pcol before reveal">
+            <h3 class="serif">Without Nexa</h3>
+            <ul>
+              <li>Copying prompts between a dozen tabs</li>
+              <li>Repeating the same tasks every single week</li>
+              <li>Messages piling up while you are in meetings</li>
+              <li>Great ideas that never get past the notes app</li>
+            </ul>
+          </div>
+          <div class="pcol after reveal">
+            <h3 class="serif">With Nexa</h3>
+            <ul>
+              <li>The right specialist for every job, one click away</li>
+              <li>Routine tasks run quietly in the background</li>
+              <li>Customers get helpful replies around the clock</li>
+              <li>Drafts, plans and reports ready to copy, save or share</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Agents bento -->
+    <section id="agents" style="padding-top:0">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div>
+            <div class="eyebrow">Meet the agents</div>
+            <h2>Six specialists, <span class="serif"><em class="serif">always on.</em></span></h2>
+          </div>
+          <p>Every agent is great at one job. Pick the one you need and it gets to work right away.</p>
+        </div>
+        <div class="bento">
+          <a href="agents.html?agent=scout" class="tile t-wide c-lilac reveal"><span class="go">↗</span><div class="emo mark" style="background:linear-gradient(135deg,#4cc3d4,#1b6e85)"><svg class="i"><use href="#i-scout"/></svg></div><h3>Scout</h3><p>Researches any topic, market or competitor and returns a clear, sourced brief.</p></a>
+          <a href="agents.html?agent=quill" class="tile t-narrow c-sun reveal"><span class="go">↗</span><div class="emo mark" style="background:linear-gradient(135deg,#f2b45a,#b36a28)"><svg class="i"><use href="#i-quill"/></svg></div><h3>Quill</h3><p>Writes in your voice.</p></a>
+          <a href="agents.html?agent=atlas" class="tile t-narrow c-mint reveal"><span class="go">↗</span><div class="emo mark" style="background:linear-gradient(135deg,#46e3a6,#138a66)"><svg class="i"><use href="#i-atlas"/></svg></div><h3>Atlas</h3><p>Plans, schedules and automates.</p></a>
+          <a href="agents.html?agent=sage" class="tile t-wide c-sky reveal"><span class="go">↗</span><div class="emo mark" style="background:linear-gradient(135deg,#93b6dc,#456b98)"><svg class="i"><use href="#i-sage"/></svg></div><h3>Sage</h3><p>Turns messy data into simple answers and practical recommendations.</p></a>
+          <a href="agents.html?agent=echo" class="tile t-half c-rose reveal"><span class="go">↗</span><div class="emo mark" style="background:linear-gradient(135deg,#a191f2,#5a49b5)"><svg class="i"><use href="#i-echo"/></svg></div><h3>Echo</h3><p>Answers customers instantly in many languages and escalates the tricky ones.</p></a>
+          <a href="agents.html?agent=nova" class="tile t-half c-card reveal"><span class="go">↗</span><div class="emo mark" style="background:linear-gradient(135deg,#e597ad,#9a4a66)"><svg class="i"><use href="#i-nova"/></svg></div><h3>Nova</h3><p>Brainstorms names, campaigns and concepts whenever you feel stuck.</p></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Use cases -->
+    <section id="use-cases" style="background:var(--bg-2)">
+      <div class="wrap">
+        <div class="center-head reveal">
+          <div class="eyebrow">Use cases</div>
+          <h2>Built for the way <span class="serif"><em class="serif">you</em></span> work</h2>
+          <p>Pick a role to see how Nexa agents fit into a normal day.</p>
+        </div>
+        <div class="tabs" id="tabs"></div>
+        <div class="case reveal" id="case"></div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="how">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div>
+            <div class="eyebrow">How it works</div>
+            <h2>From goal to done <span class="serif"><em class="serif">in plain language.</em></span></h2>
+          </div>
+          <p>No workflows to wire up and no prompts to engineer. Just say what you need.</p>
+        </div>
+        <div class="flow">
+          <div class="flow-item reveal"><div class="lbl serif">Pick</div><h3>Choose an agent</h3><p>Open Nexa Studio and pick the specialist for the job, or press Ctrl K to jump to one.</p></div>
+          <div class="flow-item reveal"><div class="lbl serif">Ask</div><h3>Say what you need</h3><p>Write it the way you would brief a colleague. You can watch every step the agent takes.</p></div>
+          <div class="flow-item reveal"><div class="lbl serif">Use</div><h3>Save, copy, ship</h3><p>Keep the best results in your workspace, turn plans into tasks and track it all on the dashboard.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust -->
+    <section style="padding-top:0">
+      <div class="wrap">
+        <div class="trust reveal">
+          <h2 class="serif">Helpful agents. <em class="serif">You stay in charge.</em></h2>
+          <div class="trust-list">
+            <div><b>Nothing happens behind your back</b><span>Agents write drafts and plans. They never send, post or buy anything for you.</span></div>
+            <div><b>Your data, your call</b><span>Agents only see what you type or attach. Delete your account and data anytime.</span></div>
+            <div><b>See every step</b><span>Each reply shows the steps the agent took, and Scout lists its sources.</span></div>
+            <div><b>Pause anytime</b><span>Stop or adjust any agent with one click.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" style="padding-top:0">
+      <div class="wrap">
+        <div class="center-head reveal">
+          <div class="eyebrow">FAQ</div>
+          <h2>Good <span class="serif"><em class="serif">questions</em></span></h2>
+        </div>
+        <div class="faq reveal" id="faq-list"></div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="final" id="join">
+      <div class="wrap">
+        <h2>Meet your <span class="serif"><em class="serif">new agents.</em></span></h2>
+        <p>Start free in your browser. Sign in to get AI replies every day and keep your work in sync.</p>
+        <a href="agents.html" class="btn accent" style="margin-bottom:22px">Open Nexa Studio <svg class="i"><use href="#i-arrow-right"/></svg></a>
+        <p class="alt" style="margin:0 0 12px">Or get product updates by email:</p>
+        <form class="join" id="joinForm">
+          <input type="email" required placeholder="you@company.com" aria-label="Your email" />
+          <button class="btn solid" type="submit">Get updates</button>
+        </form>
+        <div class="alt">By signing up you agree to our <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <a href="/" class="brand"><span class="brand-dot"></span>Nexa</a>
+      <nav>
+        <a href="agents.html">Agents</a>
+        <a href="dashboard/">Dashboard</a>
+        <a href="#use-cases">Use cases</a>
+        <a href="#faq">FAQ</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+      </nav>
+      <span>Made for the age of autonomous work.</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+
+    // Header border + mobile menu
+    addEventListener("scroll", () => $("#top").classList.toggle("scrolled", scrollY > 8), { passive: true });
+    $("#burger").addEventListener("click", () => $("#top").classList.toggle("open"));
+    document.querySelectorAll("#menu a").forEach((a) => a.addEventListener("click", () => $("#top").classList.remove("open")));
+
+    // Marquee
+    const words = ["Research", "Writing", "Scheduling", "Customer support", "Data analysis", "Brainstorming", "Reporting", "Inbox triage"];
+    const row = words.map((w, i) => `<span class="${i % 2 ? "serif" : ""}">${i % 2 ? "<em>" + w + "</em>" : w}</span><span>✦</span>`).join("");
+    $("#marquee").innerHTML = row + row;
+
+    // Hero demo: Quill works through its steps, then types a tweet. Loops forever.
+    const items = [...document.querySelectorAll("#liveSteps li")];
+    const TWEETS = [
+      "Spent the week thinking about remote work. Biggest lesson: start small, ship fast, listen harder. 🚀",
+      "Remote work, explained in one line: less busywork, more of what actually matters. ✨",
+      "Nobody talks about the quiet power of remote work. Let's change that. 👀",
+    ];
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    async function demo() {
+      for (let round = 0; ; round++) {
+        const out = $("#demoOut");
+        out.textContent = ""; $("#demoState").textContent = "Working";
+        for (let s = 0; s <= items.length; s++) {
+          items.forEach((li, i) => {
+            li.classList.toggle("done", i < s);
+            li.classList.toggle("active", i === s);
+            li.querySelector(".st").textContent = i < s ? "Done" : i === s ? "Working…" : "Waiting";
+          });
+          await wait(s === items.length ? 200 : 750);
+        }
+        out.classList.add("typing");
+        const text = TWEETS[round % TWEETS.length];
+        for (let i = 1; i <= text.length; i += 2) { out.textContent = text.slice(0, i); await wait(22); }
+        out.textContent = text; out.classList.remove("typing"); $("#demoState").textContent = "Done";
+        await wait(3200);
+      }
+    }
+    demo();
+
+    // Use cases
+    const CASES = {
+      "Founders": {
+        title: "Run the company, not the to-do list.",
+        text: "Use the right agent for each job: investor updates, meeting prep and research on every new opportunity.",
+        points: ["Investor updates drafted by Quill", "Competitor watch by Scout", "Your week planned by Atlas"],
+        chat: [["u", "Plan my week: investor update, hiring call, product review, gym"], ["a", "Atlas", "Done. Your week is sorted by priority, with mornings kept for deep work."], ["u", "Add them to my tasks."], ["a", "Atlas", "Already there. Check them off in your Tasks panel as you go."]],
+      },
+      "Marketing": {
+        title: "Campaigns that ship while you sleep.",
+        text: "From the first idea to the final caption, there is an agent for every step of the campaign.",
+        points: ["Campaign concepts from Nova", "On brand copy from Quill", "Performance insights from Sage"],
+        chat: [["u", "Campaign ideas for our launch"], ["a", "Nova", "Here are a few campaign angles, my favourite is \"A day with your product\"."], ["u", "Love it. Any slogans?"], ["a", "Nova", "Try \"Less hassle. More launch.\" or \"Your launch, on autopilot.\""]],
+      },
+      "Support": {
+        title: "Every customer feels heard, instantly.",
+        text: "Echo answers common questions in seconds and routes complex issues to the right person.",
+        points: ["Replies in English and Bahasa Indonesia", "Smart triage of urgent tickets", "Mood detection on every message"],
+        chat: [["u", "Inbox is exploding after the update."], ["a", "Echo", "Paste the tickets and I will sort them into a triage board, urgent ones first."], ["u", "Draft a reply for the angriest one."], ["a", "Echo", "Done. It apologizes, explains the fix and promises a follow up."]],
+      },
+      "Operations": {
+        title: "Processes that run themselves.",
+        text: "Atlas turns messy to-do lists and big goals into clear plans you can actually follow.",
+        points: ["Weekly schedules sorted by priority", "Project plans broken into phases", "Every step synced to your tasks"],
+        chat: [["u", "Plan a launch for our new office"], ["a", "Atlas", "Here is a plan in five phases, from discovery to review."], ["u", "Put the first steps in my tasks."], ["a", "Atlas", "Done. The first step of every phase is waiting in your Tasks panel."]],
+      },
+    };
+    function showCase(name) {
+      const c = CASES[name];
+      document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.case === name));
+      $("#case").innerHTML = `
+        <div class="case-text">
+          <h3 class="serif">${c.title}</h3>
+          <p>${c.text}</p>
+          <ul>${c.points.map((p) => `<li>${p}</li>`).join("")}</ul>
+          <a href="agents.html" class="btn solid">Try it yourself <svg class="i"><use href="#i-arrow-right"/></svg></a>
+        </div>
+        <div class="case-chat">${c.chat.map((m, i) => m[0] === "u"
+          ? `<div class="bub u" style="animation-delay:${i * .25}s">${m[1]}</div>`
+          : `<div class="bub a" style="animation-delay:${i * .25}s"><b>${m[1]}</b>${m[2]}</div>`).join("")}</div>`;
+    }
+    $("#tabs").innerHTML = Object.keys(CASES).map((k) => `<button class="tab" data-case="${k}">${k}</button>`).join("");
+    $("#tabs").addEventListener("click", (e) => { const t = e.target.closest(".tab"); if (t) showCase(t.dataset.case); });
+    showCase("Founders");
+
+    // FAQ
+    const FAQ = [
+      ["What exactly is an AI agent?", "An agent is an AI assistant that can plan and complete multi step tasks toward a goal, not just answer a single question."],
+      ["Do I need technical skills?", "No. You talk to agents in plain language. If you like to tinker, you can fine tune how each agent behaves from the dashboard."],
+      ["Can agents act without my permission?", "No. Agents only write: research briefs, drafts, plans, analyses and ideas. They never send, post, buy or book anything. You decide what to do with every result."],
+      ["What happens to my data?", "It is used only to answer your requests and sync your work, and it is never sold. Messages to the AI are processed by Google Gemini, so keep secrets out of your chats. You can delete your account and data anytime. Details are in our Privacy Policy."],
+      ["How do I get started?", "Open Nexa Studio and pick an agent. It works right away with the offline brain. Create a free account to get AI replies every day and keep your work on every device."],
+    ];
+    $("#faq-list").innerHTML = FAQ.map(([q, a]) => `
+      <div class="qa"><button aria-expanded="false">${q}<span class="pm">+</span></button>
+      <div class="ans"><div><p>${a}</p></div></div></div>`).join("");
+    $("#faq-list").addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      const qa = b.parentElement, open = !qa.classList.contains("open");
+      qa.classList.toggle("open", open); b.setAttribute("aria-expanded", open);
+    });
+
+    // Reveal on scroll
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
+    document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+    // Waitlist -> backend
+    function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2800); }
+    $("#joinForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target, email = form.querySelector("input").value;
+      if (location.protocol.startsWith("http")) {
+        try {
+          const r = await fetch("/api/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) return toast(d.error || "Something went wrong. Please try again.");
+        } catch { return toast("Could not reach the server. Please try again."); }
+      }
+      form.reset(); toast("Thanks! We will email you product updates.");
+    });
+  </script>
+  <script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("/sw.js").catch(() => {});</script>
+  <script>
+    // Email confirmation and password reset links can land here: hand them to Studio, which signs the user in.
+    if (/(access_token|error_description|type=recovery|type=signup)/.test(location.hash)) location.replace("/agents.html" + location.hash);
+  </script>
+  <script src="aurora-motion.js" defer></script>
+  <script src="aurora-gl.js" defer></script>
+  <script src="scroll-fx.js" defer></script>
+</body>
+</html>
