@@ -615,6 +615,30 @@
   <script>
     // Email confirmation and password reset links can land here: hand them to Studio, which signs the user in.
     if (/(access_token|error_description|type=recovery|type=signup)/.test(location.hash)) location.replace("/agents.html" + location.hash);
+    // Section links scroll smoothly without putting "#section" in the address bar.
+    else {
+      if (/^#[\w-]+$/.test(location.hash)) {
+        const start = document.getElementById(location.hash.slice(1));
+        history.replaceState(null, "", location.pathname + location.search);
+        if (start) addEventListener("load", () => start.scrollIntoView());
+      }
+      // A "#section" typed or opened while already on the page: scroll there, then clean the address.
+      addEventListener("hashchange", () => {
+        if (!/^#[\w-]+$/.test(location.hash)) return;
+        const t = document.getElementById(location.hash.slice(1));
+        history.replaceState(null, "", location.pathname + location.search);
+        if (t) t.scrollIntoView();
+      });
+      document.addEventListener("click", (e) => {
+        const a = e.target.closest('a[href^="#"]');
+        if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const id = a.getAttribute("href").slice(1);
+        const target = id && document.getElementById(id);
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      });
+    }
   </script>
   <script src="aurora-motion.js" defer></script>
   <script src="aurora-gl.js" defer></script>

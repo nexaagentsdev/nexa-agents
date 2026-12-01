@@ -234,3 +234,6 @@ footer { border-top-color: var(--glass-line); background: rgba(7,8,13,.4); backd
   footer a, header nav a { padding: 12px 8px; margin: -12px -8px; }
   .alt a { padding: 12px 6px; margin: -12px -6px; }
 }
+
+/* Section links land below the fixed header */
+section[id], [id="agents"], [id="use-cases"], [id="how"], [id="faq"] { scroll-margin-top: 84px; }
