@@ -163,7 +163,7 @@
   function renderBar() {
     const a = AGENTS[state.agent];
     const paused = isPaused(state.agent);
-    $("#barTitle").innerHTML = `${avatar(a)}<div style="min-width:0"><h2>${esc(a.name)}</h2><p>${esc(a.tag)} · ${paused ? "paused" : AI.on && Cloud.cfg && !Cloud.user ? `offline brain · sign in for ${AI.label}` : AI.on ? `online · ${AI.label}` : "offline brain"}</p></div>` +
+    $("#barTitle").innerHTML = `${avatar(a)}<div style="min-width:0"><h2>${esc(a.name)}</h2><p>${esc(a.tag)} · ${paused ? "paused" : AI.on ? `online · ${AI.label}` : "offline brain"}</p></div>` +
       (a.custom ? `<button class="icon-btn bar-edit" data-edit="${state.agent}" title="Edit agent">${icon("edit")}<span class="hide-mobile">Edit</span></button><button class="icon-btn bar-edit" data-share="${state.agent}" title="Share agent">${icon("share")}<span class="hide-mobile">Share</span></button>` : "");
     $("#pausedBar").hidden = !paused;
     if (paused) $("#pausedBar").innerHTML = `<span>${icon("pause")}${esc(a.name)} is paused from the dashboard.</span><button type="button" id="resumeBtn">Resume</button>`;
@@ -268,7 +268,7 @@
     if (!text || busy) return;
     if (isPaused(state.agent)) { toast(`${AGENTS[state.agent].name} is paused. Resume it to keep chatting.`); return; }
     const agentId = state.agent, a = AGENTS[agentId], msgs = chat(agentId);
-    if (attach && !(AI.on && !(Cloud.cfg && !Cloud.user))) { toast("Reading PDFs and images needs the live AI. Sign in and try again."); return; }
+    if (attach && !AI.on) { toast("Reading PDFs and images needs the live AI, which is not available right now."); return; }
     if (!regen) {
       const um = { id: uid(), role: "user", text, ts: Date.now(), ...(file ? { file: { name: file.name, kind: file.kind }, input: file.content } : {}), ...(attach ? { file: { name: attach.name, kind: attach.kind, thumb: attach.thumb || "" } } : {}) };
       msgs.push(um);
@@ -283,7 +283,7 @@
     // data files (math + chart) and answers taken word for word from a custom agent's knowledge.
     const knowledgeHit = (local.steps || []).includes("Found a matching answer");
     // With accounts on, AI replies need a sign-in (the server enforces this too).
-    const needsSignIn = AI.on && Cloud.cfg && !Cloud.user;
+    const needsSignIn = false; // the live AI works without an account
     const useAI = (AI.on && !needsSignIn && !(file && file.kind === "data") && !knowledgeHit) || !!attach;
     if (needsSignIn && !AI.nudged) { AI.nudged = true; setTimeout(() => toast(`Sign in (bottom left) to get ${AI.label} replies. Using the offline brain for now.`), 1200); }
     const result = useAI
@@ -595,7 +595,6 @@
     const kind = deep ? "deep research" : "autonomous tasks";
     if (isPaused(agentId)) { toast(`${a.name} is paused. Resume it to run tasks.`); return; }
     if (!AI.on) { toast(`The ${kind} need the live AI, which is not available right now.`); return; }
-    if (Cloud.cfg && !Cloud.user) { toast(`Sign in to use ${kind}`); openAccount(); return; }
     const msgs = chat(agentId);
     if (!regen) msgs.push({ id: uid(), role: "user", text: goal, task: true, mode, ts: Date.now() });
     save(); renderThread();
@@ -1146,7 +1145,6 @@
       const isBin = !isText && isBinaryFile(file);
       if (!isText && !isBin) { toast(`${file.name}: use a PDF, TXT, MD or a photo of a page`); continue; }
       if (isBin && !AI.on) { toast("Reading PDFs needs the live AI, which is not available right now. TXT and MD files still work."); continue; }
-      if (isBin && Cloud.cfg && !Cloud.user) { toast("Sign in to read PDFs and photos into your agent"); continue; }
       docBusy++; renderDocs();
       try {
         let text = "", truncated = false;
@@ -1723,7 +1721,6 @@
   async function handleBinary(file) {
     const isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
     if (!AI.on) return toast("Reading PDFs and images needs the live AI, which is not available right now.");
-    if (Cloud.cfg && !Cloud.user) { toast("Sign in to let agents read PDFs and images"); return openAccount(); }
     if (isPaused(state.agent)) return toast(`${AGENTS[state.agent].name} is paused. Resume it first.`);
     if (file.size > (isPdf ? MAX_PDF : MAX_IMG)) return toast(isPdf ? "That PDF is too big. Try one under seven megabytes." : "That image is too big.");
     let prepared;

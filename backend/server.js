@@ -152,12 +152,10 @@ async function handleChat(req, res) {
   if (!messages) return sendJson(res, 400, { error: "Send at least one user message." });
   if (!PROVIDER) return sendJson(res, 503, { error: "AI is not configured on the server." });
 
-  // With accounts available, AI is for signed-in users only, within a daily allowance.
-  // This protects the free API quotas from bots and strangers once the site is public.
+  // Anyone can use the AI. Signed-in users keep a daily allowance; guests are protected by the per address rate limit.
   let userId = null;
-  if (cloudEnabled()) {
-    userId = await userFromToken(bearerToken(req));
-    if (!userId) return sendJson(res, 401, { error: "login_required" });
+  if (cloudEnabled() && bearerToken(req)) userId = await userFromToken(bearerToken(req));
+  if (userId) {
     const left = await useQuota(userId, "ai", AI_DAILY_LIMIT);
     if (left === null) return sendJson(res, 503, { error: "quota_unavailable" });
     if (left < 0) return sendJson(res, 429, { error: "daily_limit" });
@@ -311,11 +309,12 @@ async function handleExtract(req, res) {
   if (!file) return sendJson(res, 400, { error: "Send a PDF or an image under seven megabytes." });
   let userId = null;
   if (cloudEnabled()) {
-    userId = await userFromToken(bearerToken(req));
-    if (!userId) return sendJson(res, 401, { error: "login_required" });
-    const left = await useQuota(userId, "ai", AI_DAILY_LIMIT);
-    if (left === null) return sendJson(res, 503, { error: "quota_unavailable" });
-    if (left < 0) return sendJson(res, 429, { error: "daily_limit" });
+    userId = bearerToken(req) ? await userFromToken(bearerToken(req)) : null;
+    if (userId) {
+      const left = await useQuota(userId, "ai", AI_DAILY_LIMIT);
+      if (left === null) return sendJson(res, 503, { error: "quota_unavailable" });
+      if (left < 0) return sendJson(res, 429, { error: "daily_limit" });
+    }
   }
   const ctrl = new AbortController();
   res.on("close", () => { if (!res.writableEnded) ctrl.abort(); });
@@ -353,12 +352,13 @@ async function handleTask(req, res) {
 
   let userId = null;
   if (cloudEnabled()) {
-    userId = await userFromToken(bearerToken(req));
-    if (!userId) return sendJson(res, 401, { error: "login_required" });
-    const left = await useQuota(userId, mode, mode === "deep" ? DEEP_DAILY_LIMIT : TASK_DAILY_LIMIT);
-    if (left === null) return sendJson(res, 503, { error: "quota_unavailable" });
-    if (left < 0) return sendJson(res, 429, { error: "daily_limit" });
-    res.setHeader("X-Quota-Remaining", String(left));
+    userId = bearerToken(req) ? await userFromToken(bearerToken(req)) : null;
+    if (userId) {
+      const left = await useQuota(userId, mode, mode === "deep" ? DEEP_DAILY_LIMIT : TASK_DAILY_LIMIT);
+      if (left === null) return sendJson(res, 503, { error: "quota_unavailable" });
+      if (left < 0) return sendJson(res, 429, { error: "daily_limit" });
+      res.setHeader("X-Quota-Remaining", String(left));
+    }
   }
 
   // The agent keeps its persona; the chat-only rules are replaced by the task rules.
