@@ -165,6 +165,20 @@ flowchart LR
 
 ---
 
+## Documentation
+
+| Guide | What is inside |
+| --- | --- |
+| [Architecture](docs/ARCHITECTURE.md) | How the server, engines, tools and data fit together, with diagrams |
+| [Agents](docs/AGENTS.md) | Each agent, its tools, examples, custom agents and memory |
+| [API reference](docs/API.md) | Every endpoint, request and streaming event |
+| [Deployment](docs/DEPLOYMENT.md) | Supabase, Railway and Cloudflare, step by step |
+| [Security](SECURITY.md) | How users are protected and how to report issues |
+| [Changelog](CHANGELOG.md) | What shipped and when |
+| [Contributing](CONTRIBUTING.md) | How to run it and help out |
+
+---
+
 ## Run it yourself
 
 Requires Node.js 22.9 or newer.

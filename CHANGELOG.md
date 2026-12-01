@@ -1,0 +1,34 @@
+# Changelog
+
+## Live on nexaagents.dev
+
+- Production on Railway with Cloudflare DNS and HTTPS, accounts on Supabase
+- Tutorial video, brand banner and full documentation
+
+## Smarter agents
+
+- Agents call tools during a normal chat: web search, page reading, calculator, market data
+- Expert instructions per agent, each with its own creativity level
+- **About you** memory used by every agent, and **Remember this?** suggestions
+- Follow-up suggestions written by the AI for each conversation
+- Edit and resend your last message
+- Nova creates images
+
+## Knowledge agents and markets
+
+- Documents in the Agent Builder: PDFs, photos of pages, text and Markdown
+- Passage ranking per question, citations by document name, honest "not in the documents" answers
+- Trading plan coach template
+- Live market cards and a market data tool for tasks and deep research
+
+## Tasks and research
+
+- Autonomous tasks with a live plan and tool log
+- Deep research with research questions, enforced reading, a streamed report, contents and PDF export
+- Chat history with search, and reading PDFs and images in chat
+
+## Foundations
+
+- Six agents, Agent Builder, share links, accounts and sync, daily limits
+- Night aurora design, dashboard, installable app with offline support
+- Security headers, safe page reader, quota refunds
