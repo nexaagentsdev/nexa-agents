@@ -289,3 +289,7 @@ kbd { background: var(--glass); }
 .ws-tab.active { background: rgba(62, 230, 168, .1); box-shadow: inset 0 0 0 1px rgba(62, 230, 168, .28); }
 #wsToggle .i { color: var(--a); }
 #wsToggle.on { border-color: rgba(62,230,168,.45); background: rgba(62,230,168,.1); }
+
+/* Brand: the chrome knot, with breathing room before the name */
+.brand { gap: 14px !important; }
+.brand-knot { width: 34px; height: 34px; display: block; flex: none; object-fit: contain; filter: drop-shadow(0 0 10px rgba(62,230,168,.28)); }

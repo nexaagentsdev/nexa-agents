@@ -244,3 +244,7 @@ section[id], [id="agents"], [id="use-cases"], [id="how"], [id="faq"] { scroll-ma
 .social a:hover { transform: translateY(-3px); color: #03140d; background: #3ee6a8; border-color: #3ee6a8; }
 .social svg { display: block; }
 footer .social { margin-left: auto; }
+
+/* Brand: the chrome knot, with breathing room before the name */
+.brand { gap: 14px !important; }
+.brand-knot { width: 34px; height: 34px; display: block; flex: none; object-fit: contain; filter: drop-shadow(0 0 10px rgba(62,230,168,.28)); }

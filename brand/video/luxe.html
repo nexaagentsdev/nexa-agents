@@ -1,0 +1,366 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// Nexa "The work, done." A slow, cinematic product film with an original piano and strings score.
+// Picture and sound share one timeline; chords change every six seconds.
+const W = 1920, H = 1080, FPS = 30, TOTAL = 52, SR = 48000, BAR = 138; // letterbox bars for a 2.39:1 frame
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const INK = "#f4f1ea", SOFT = "rgba(232,228,220,0.62)", MINT = "#5fe8b8";
+const SERIF = "'Instrument Serif', Georgia, serif", SANS = "Inter, Arial, sans-serif";
+const clamp01 = (t) => Math.min(1, Math.max(0, t));
+const ease = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+const easeIO = (t) => { t = clamp01(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const smooth = (a, b, t) => clamp01((t - a) / (b - a));
+const fadeIO = (t, a, b, f = 0.8) => ease((t - a) / f) * (1 - ease((t - (b - f)) / f));
+const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("load " + src)); i.src = src; });
+
+// ---------- shared timeline ----------
+const PROMPT = "Compare the pricing and free plans of Notion, Obsidian and Evernote";
+const TYPE_T0 = 6.6, TYPE_DT = 0.045, SEND_T = 10.4;
+const PLAN = ["Search for Notion pricing and free tier", "Search for Obsidian pricing and free tier", "Search for Evernote pricing and free tier", "Compare features and finish research"];
+const CHECK_T = (i) => 13.6 + i * 1.2;
+const SOURCES = ["costbench.com", "saascompare.io", "techpresso.co", "chronicle.fi", "toolchase.com", "aiproductivity.ai", "salesforce.com", "thedigitalprojectmanager.com"];
+const SRC_T = (i) => 18.3 + i * 0.6;
+const AGENTS = [["Scout", "scout", "#4cc3d4", "#1b6e85"], ["Quill", "quill", "#f2b45a", "#b36a28"], ["Atlas", "atlas", "#46e3a6", "#138a66"], ["Sage", "sage", "#93b6dc", "#456b98"], ["Echo", "echo", "#a191f2", "#5a49b5"], ["Nova", "nova", "#e597ad", "#9a4a66"]];
+const AGENT_T = (i) => 36.4 + i * 0.5;
+
+const ICON = {
+  scout: [["c", 10.6, 10.6, 6.4], ["p", "M15.4 15.4l4.6 4.6"], ["p", "M7.4 10.6a3.2 3.2 0 0 1 3.2-3.2"]],
+  quill: [["p", "M19.8 4.2c-7.6 0-12.4 4.8-13.3 12L5 20"], ["p", "M19.8 4.2c0 7.1-4.6 11.6-11.8 12.3"], ["p", "M9.6 14.4l4.8-4.8"]],
+  atlas: [["c", 12, 12, 8.6], ["f", "M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1z"]],
+  sage: [["p", "M4 20h16"], ["p", "M6.7 12.2h1a1.1 1.1 0 0 1 1.1 1.1v3.6a1.1 1.1 0 0 1-1.1 1.1h-1a1.1 1.1 0 0 1-1.1-1.1v-3.6a1.1 1.1 0 0 1 1.1-1.1z"], ["p", "M11.5 8h1a1.1 1.1 0 0 1 1.1 1.1v7.8a1.1 1.1 0 0 1-1.1 1.1h-1a1.1 1.1 0 0 1-1.1-1.1v-7.8a1.1 1.1 0 0 1 1.1-1.1z"], ["p", "M16.3 4.6h1a1.1 1.1 0 0 1 1.1 1.1v11.2a1.1 1.1 0 0 1-1.1 1.1h-1a1.1 1.1 0 0 1-1.1-1.1v-11.2a1.1 1.1 0 0 1 1.1-1.1z"]],
+  echo: [["p", "M4.5 7a2.6 2.6 0 0 1 2.6-2.6h9.8A2.6 2.6 0 0 1 19.5 7v6.6a2.6 2.6 0 0 1-2.6 2.6h-5.8L6.6 20v-3.8a2.6 2.6 0 0 1-2.1-2.6V7z"], ["p", "M8.6 9.4h6.8M8.6 12.3h4.2"]],
+  nova: [["f", "M11 3.5l1.9 5.4 5.4 1.9-5.4 1.9L11 18.1l-1.9-5.4-5.4-1.9 5.4-1.9L11 3.5z"], ["c", 18.6, 17.8, 1.9]],
+  globe: [["c", 12, 12, 8.5], ["p", "M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5S9.4 5.9 12 3.5z"], ["p", "M3.8 9.5h16.4M3.8 14.5h16.4"]],
+};
+function icon(name, x, y, size, color, lw = 1.7) {
+  ctx.save(); ctx.translate(x - size / 2, y - size / 2); ctx.scale(size / 24, size / 24);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const s of ICON[name]) { if (s[0] === "p") ctx.stroke(new Path2D(s[1])); else if (s[0] === "f") ctx.fill(new Path2D(s[1])); else { ctx.beginPath(); ctx.arc(s[1], s[2], s[3], 0, Math.PI * 2); ctx.stroke(); } }
+  ctx.restore();
+}
+function rr(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
+
+// ---------- assets ----------
+const IMG = {};
+async function loadAll() {
+  for (const k of ["task-report", "market", "knowledge", "deep-report"]) IMG[k] = await load(`../screens/${k}.jpg`);
+  const knot = await load("../nexa-chrome-knot.png");
+  const kc = document.createElement("canvas"); kc.width = kc.height = 1000; const kx = kc.getContext("2d"); kx.drawImage(knot, 0, 0);
+  kx.globalCompositeOperation = "destination-in"; const rg = kx.createRadialGradient(500, 500, 250, 500, 500, 500); rg.addColorStop(0, "#000"); rg.addColorStop(1, "rgba(0,0,0,0)"); kx.fillStyle = rg; kx.fillRect(0, 0, 1000, 1000);
+  IMG.knot = kc;
+  const blob = (c1, r) => { const b = document.createElement("canvas"); b.width = b.height = r * 2; const bx = b.getContext("2d"); const g = bx.createRadialGradient(r, r, 0, r, r, r); g.addColorStop(0, c1); g.addColorStop(1, "rgba(0,0,0,0)"); bx.fillStyle = g; bx.fillRect(0, 0, r * 2, r * 2); return b; };
+  IMG.warm = blob("rgba(255,236,210,0.16)", 700); IMG.mint = blob("rgba(62,230,168,0.30)", 760); IMG.cool = blob("rgba(124,108,240,0.34)", 700);
+  // aurora curtains: soft vertical streaks, baked once with a blur
+  const curtain = (seed, n, hue) => { const c = document.createElement("canvas"); c.width = 1600; c.height = 900; const x = c.getContext("2d"); let r = seed; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    x.filter = "blur(26px)"; x.globalCompositeOperation = "lighter";
+    for (let i = 0; i < n; i++) { const cx = rnd() * 1600, w = 18 + rnd() * 70, top = 80 + rnd() * 260, len = 300 + rnd() * 420, al = 0.10 + rnd() * 0.22, col = hue(rnd());
+      const g = x.createLinearGradient(0, top, 0, top + len); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.35, col.replace("A", al)); g.addColorStop(0.75, col.replace("A", al * 0.6)); g.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = g; x.fillRect(cx, top, w, len); }
+    return c; };
+  IMG.aurora1 = curtain(7, 90, (v) => (v < 0.75 ? "rgba(46,214,150,A)" : "rgba(80,230,200,A)"));
+  IMG.aurora2 = curtain(19, 60, (v) => (v < 0.55 ? "rgba(124,108,240,A)" : "rgba(46,214,150,A)")); IMG.spot = blob("rgba(255,255,255,0.9)", 260);
+  // film grain tile
+  const g = document.createElement("canvas"); g.width = g.height = 256; const gx = g.getContext("2d"); const id = gx.createImageData(256, 256);
+  for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 13; }
+  gx.putImageData(id, 0, 0); IMG.grain = g;
+}
+
+// ---------- drawing helpers ----------
+function stage(t, glow = 1) {
+  ctx.fillStyle = "#03070a"; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  // aurora curtains in two layers drifting at different speeds, like the site background
+  ctx.globalAlpha = 0.85 * glow; ctx.drawImage(IMG.aurora1, -300 + Math.sin(t * 0.09) * 220, BAR - 120 + Math.sin(t * 0.13) * 30, W + 600, H - BAR * 2 + 260);
+  ctx.globalAlpha = 0.6 * glow; ctx.drawImage(IMG.aurora2, -500 + Math.cos(t * 0.06) * 320, BAR - 60, W + 900, H - BAR * 2 + 160);
+  ctx.globalAlpha = glow; ctx.drawImage(IMG.cool, W - 900 + Math.cos(t * 0.08) * 140, BAR - 380);
+  ctx.drawImage(IMG.mint, -300 + Math.sin(t * 0.07) * 160, H - 620);
+  ctx.restore();
+  // keep the centre calm so the words stay crisp
+  const c = ctx.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, W * 0.55); c.addColorStop(0, "rgba(3,7,10,0.55)"); c.addColorStop(1, "rgba(3,7,10,0)");
+  ctx.fillStyle = c; ctx.fillRect(0, 0, W, H);
+}
+function serif(str, x, y, { size = 90, italic = false, color = INK, alpha = 1, align = "center", blur = 0, track = 0 } = {}) {
+  if (alpha <= 0.002) return;
+  ctx.save(); ctx.globalAlpha *= alpha; if (blur > 0.2) ctx.filter = `blur(${blur}px)`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.font = `${italic ? "italic " : ""}400 ${size}px ${SERIF}`;
+  if (track) ctx.letterSpacing = track + "px";
+  ctx.fillText(str, x, y); ctx.restore();
+}
+function sans(str, x, y, { size = 26, weight = 500, color = SOFT, alpha = 1, align = "center", track = 0 } = {}) {
+  if (alpha <= 0.002) return;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.font = `${weight} ${size}px ${SANS}`;
+  if (track) ctx.letterSpacing = track + "px"; ctx.fillText(str, x, y); ctx.restore();
+}
+// Words that resolve from a soft blur into focus
+function reveal(str, x, y, t, t0, t1, opts = {}) {
+  const a = fadeIO(t, t0, t1, opts.f ?? 1.0), b = (1 - ease((t - t0) / 1.2)) * 14;
+  serif(str, x, y + (1 - ease((t - t0) / 1.4)) * 18, { ...opts, alpha: a, blur: b });
+}
+function kicker(str, x, y, a, align = "center") { sans(str.toUpperCase(), x, y, { size: 20, weight: 600, color: "rgba(232,228,220,0.55)", alpha: a, track: 8, align }); }
+// A screenshot on a soft card. Only a band is in focus, the rest falls off like a shallow lens.
+function lensShot(img, crop, cx, cy, w, { alpha = 1, rot = 0, zoom = 1, pan = [0.5, 0.5], focusY = 0.5, band = 0.34, blur = 7, r = 22 } = {}) {
+  if (alpha <= 0.002) return;
+  const [sx0, sy0, sw0, sh0] = crop, h = w * sh0 / sw0, sw = sw0 / zoom, sh = sh0 / zoom, sx = sx0 + (sw0 - sw) * pan[0], sy = sy0 + (sh0 - sh) * pan[1];
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(cx, cy); ctx.rotate(rot);
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.8)"; ctx.shadowBlur = 90; ctx.shadowOffsetY = 40; rr(ctx, -w / 2, -h / 2, w, h, r); ctx.fillStyle = "#0b0d10"; ctx.fill(); ctx.restore();
+  ctx.save(); rr(ctx, -w / 2, -h / 2, w, h, r); ctx.clip();
+  ctx.filter = `blur(${blur}px)`; ctx.drawImage(img, sx, sy, sw, sh, -w / 2, -h / 2, w, h); ctx.filter = "none";
+  // sharp band with feathered edges
+  const by = -h / 2 + h * focusY, bh = h * band;
+  const m = document.createElement("canvas"); m.width = Math.ceil(w); m.height = Math.ceil(h); const mx = m.getContext("2d");
+  mx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h); mx.globalCompositeOperation = "destination-in";
+  const g = mx.createLinearGradient(0, by + h / 2 - bh / 2 - 60, 0, by + h / 2 + bh / 2 + 60); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(60 / (bh + 120), "#000"); g.addColorStop(1 - 60 / (bh + 120), "#000"); g.addColorStop(1, "rgba(0,0,0,0)");
+  mx.fillStyle = g; mx.fillRect(0, 0, w, h); ctx.drawImage(m, -w / 2, -h / 2);
+  const vg = ctx.createLinearGradient(0, -h / 2, 0, h / 2); vg.addColorStop(0, "rgba(5,5,6,0.55)"); vg.addColorStop(0.3, "rgba(5,5,6,0)"); vg.addColorStop(0.7, "rgba(5,5,6,0)"); vg.addColorStop(1, "rgba(5,5,6,0.6)"); ctx.fillStyle = vg; ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255,255,255,0.10)"; ctx.lineWidth = 1.5; rr(ctx, -w / 2 + 0.75, -h / 2 + 0.75, w - 1.5, h - 1.5, r); ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- scenes ----------
+function sOpen(t) {
+  stage(t, 0.25 + 0.5 * ease(t / 6));
+  reveal("Every great piece of work", W / 2, H / 2 - 50, t, 0.8, 6.2, { size: 96 });
+  reveal("starts with a question.", W / 2, H / 2 + 60, t, 2.6, 6.2, { size: 96, italic: true, color: "#e9e2d2" });
+}
+function sAsk(t) {
+  stage(t, 0.8);
+  const a = fadeIO(t, 6.0, 12.3, 0.7);
+  kicker("Nexa  /  Task", W / 2, H / 2 - 110, a);
+  const n = Math.max(0, Math.min(PROMPT.length, Math.floor((t - TYPE_T0) / TYPE_DT) + 1)), str = t < TYPE_T0 ? "" : PROMPT.slice(0, n);
+  ctx.save(); ctx.globalAlpha = a; ctx.font = `400 44px ${SANS}`; ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  const full = ctx.measureText(PROMPT).width, x0 = W / 2 - full / 2; ctx.fillText(str, x0, H / 2);
+  const cw = ctx.measureText(str).width; if (t < SEND_T && (Math.floor(t * 2) % 2 === 0 || (t > TYPE_T0 && n < PROMPT.length))) { ctx.fillStyle = MINT; ctx.fillRect(x0 + cw + 6, H / 2 - 28, 2.5, 56); }
+  // hairline under the prompt that fills with light when sent
+  const lw = full + 80; ctx.fillStyle = "rgba(255,255,255,0.14)"; ctx.fillRect(W / 2 - lw / 2, H / 2 + 62, lw, 1.5);
+  const s = ease((t - SEND_T) / 0.9); if (s > 0) { const g = ctx.createLinearGradient(W / 2 - lw / 2, 0, W / 2 + lw / 2, 0); g.addColorStop(0, "rgba(95,232,184,0)"); g.addColorStop(0.5, "rgba(95,232,184,1)"); g.addColorStop(1, "rgba(95,232,184,0)"); ctx.fillStyle = g; ctx.fillRect(W / 2 - (lw / 2) * s, H / 2 + 61, lw * s, 3); }
+  ctx.restore();
+  if (t > SEND_T) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.45 * (1 - ease((t - SEND_T) / 1.6)); const r = 200 + 500 * ease((t - SEND_T) / 1.6); ctx.drawImage(IMG.spot, W / 2 - r, H / 2 + 62 - r * 0.25, r * 2, r * 0.5); ctx.restore(); }
+}
+function sPlan(t) {
+  stage(t, 0.85);
+  const a = fadeIO(t, 12.0, 18.3, 0.8);
+  reveal("First, a plan.", 260, 330, t, 12.2, 18.3, { size: 104, align: "left" });
+  kicker("It thinks before it searches", 264, 420, a, "left");
+  const x = 1000, y0 = 380, gap = 88;
+  PLAN.forEach((p, i) => {
+    const ia = a * ease((t - (12.6 + i * 0.25)) / 0.8), done = ease((t - CHECK_T(i)) / 0.35);
+    const y = y0 + i * gap + (1 - ease((t - (12.6 + i * 0.25)) / 1)) * 20;
+    ctx.save(); ctx.globalAlpha = ia;
+    ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.strokeStyle = done > 0 ? MINT : "rgba(255,255,255,0.3)"; ctx.lineWidth = 2; ctx.stroke();
+    if (done > 0) { ctx.fillStyle = `rgba(95,232,184,${done})`; ctx.fill(); ctx.strokeStyle = "#04140e"; ctx.lineWidth = 3.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x - 8, y + 1); ctx.lineTo(x - 2.5 + 0 * done, y + 6.5); ctx.lineTo(x + 8.5 * done, y - 6.5 * done); ctx.stroke();
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = ia * 0.5 * (1 - ease((t - CHECK_T(i)) / 0.8)); ctx.drawImage(IMG.spot, x - 70, y - 70, 140, 140); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = ia; }
+    ctx.font = `400 36px ${SANS}`; ctx.fillStyle = done > 0 ? INK : "rgba(244,241,234,0.55)"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(p, x + 44, y + 1);
+    ctx.restore();
+  });
+}
+function sSources(t) {
+  stage(t, 0.75);
+  const k = (t - 18.3) / 6, camZ = -160 + 260 * easeIO(k), focusZ = 300 - 120 * easeIO(k);
+  const pts = [[-560, -150, 520], [420, -210, 380], [-180, 40, 260], [620, 110, 560], [-720, 220, 340], [220, 240, 470], [-260, -300, 640], [80, -90, 300]];
+  const order = SOURCES.map((s, i) => ({ s, i, z: pts[i][2] - camZ })).sort((a, b) => b.z - a.z);
+  for (const { s, i, z } of order) {
+    const ta = ease((t - SRC_T(i)) / 0.7) * (1 - ease((t - 24.0) / 0.5)); if (ta <= 0) continue;
+    const f = 520 / Math.max(80, z), x = W / 2 + pts[i][0] * Math.min(f, 1.6) * 0.72 + Math.sin(t * 0.5 + i) * 6, y = H / 2 + 60 + pts[i][1] * Math.min(f, 1.6) * 0.6;
+    const blur = Math.min(12, Math.abs(pts[i][2] - focusZ) / 36);
+    ctx.save(); ctx.globalAlpha = ta * Math.min(1, 0.35 + f * 0.6); ctx.translate(x, y); ctx.scale(f, f); if (blur > 0.4) ctx.filter = `blur(${blur / f}px)`;
+    ctx.font = `500 30px ${SANS}`; const tw = ctx.measureText(s).width, w = tw + 96, h = 64;
+    rr(ctx, -w / 2, -h / 2, w, h, 32); ctx.fillStyle = "rgba(16,18,20,0.85)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 1.5; ctx.stroke();
+    icon("globe", -w / 2 + 36, 0, 26, MINT); ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(s, -w / 2 + 62, 1);
+    ctx.restore();
+  }
+  reveal("Then it reads the sources.", W / 2, 230, t, 18.6, 24.2, { size: 92 });
+}
+function sReport(t) {
+  stage(t, 0.7);
+  const k = (t - 24) / 6, a = fadeIO(t, 24.0, 30.3, 0.9);
+  lensShot(IMG["task-report"], [120, 90, 1100, 1030], W / 2 + 420, H / 2 + 10, 780, { alpha: a, rot: -0.025 + 0.02 * k, zoom: 1.35, pan: [0.4, 0.08 + 0.8 * easeIO(k)], focusY: 0.5, band: 0.3, blur: 6 });
+  reveal("And writes it down.", 170, H / 2 - 40, t, 24.4, 30.3, { size: 100, align: "left" });
+  sans("Cited, structured, ready to export.", 174, H / 2 + 50, { size: 28, alpha: a * ease((t - 25.4) / 1), align: "left" });
+}
+function sData(t) {
+  stage(t, 0.7);
+  const k = (t - 30) / 6, a = fadeIO(t, 30.0, 36.3, 0.9);
+  lensShot(IMG.market, [140, 225, 1040, 330], 530 + 50 * easeIO(k), H / 2 + 110, 740, { alpha: a * ease((t - 30.2) / 1), rot: -0.02, zoom: 1.02, focusY: 0.45, band: 0.6, blur: 4 });
+  lensShot(IMG.knowledge, [560, 150, 820, 390], 1400 - 50 * easeIO(k), H / 2 + 110, 700, { alpha: a * ease((t - 31.2) / 1), rot: 0.02, zoom: 1.02, focusY: 0.55, band: 0.55, blur: 4 });
+  reveal("Live market data.", 540, 300, t, 30.4, 36.3, { size: 76 });
+  reveal("Your own documents.", 1400, 300, t, 31.4, 36.3, { size: 76, italic: true, color: "#e9e2d2" });
+}
+function sAgents(t) {
+  stage(t, 0.8);
+  const a = fadeIO(t, 36.0, 42.2, 0.8), spin = (t - 36) * 0.32;
+  const items = AGENTS.map((ag, i) => { const ang = spin + (i / 6) * Math.PI * 2; return { ag, i, x: Math.cos(ang) * 600, z: Math.sin(ang) }; }).sort((p, q) => p.z - q.z);
+  const knotDrawn = { v: false };
+  const drawKnot = () => { const s = 300; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, H / 2 + 10); ctx.rotate(Math.sin(t * 0.4) * 0.05); ctx.drawImage(IMG.knot, -s / 2, -s / 2, s, s); ctx.restore(); knotDrawn.v = true; };
+  for (const { ag, i, x, z } of items) {
+    if (z > 0 && !knotDrawn.v) drawKnot();
+    const ta = a * ease((t - AGENT_T(i)) / 0.8); if (ta <= 0) continue;
+    const s = 0.72 + 0.28 * (z + 1) / 2, blur = (1 - (z + 1) / 2) * 5, X = W / 2 + x, Y = H / 2 + 20 + z * 110;
+    ctx.save(); ctx.globalAlpha = ta * (0.45 + 0.55 * (z + 1) / 2); ctx.translate(X, Y); ctx.scale(s, s); if (blur > 0.5) ctx.filter = `blur(${blur}px)`;
+    const g = ctx.createLinearGradient(-62, -62, 62, 62); g.addColorStop(0, ag[2]); g.addColorStop(1, ag[3]); rr(ctx, -62, -62, 124, 124, 32); ctx.fillStyle = g; ctx.fill();
+    icon(ag[1], 0, 0, 64, "#fff", 1.9); ctx.filter = "none";
+    ctx.font = `500 26px ${SANS}`; ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ag[0], 0, 100);
+    ctx.restore();
+  }
+  if (!knotDrawn.v) drawKnot();
+  reveal("Six specialists. One studio.", W / 2, 228, t, 36.4, 42.2, { size: 84 });
+}
+function sEnd(t) {
+  const k = t - 42; stage(t, 0.5 + 0.5 * ease(k / 2));
+  // chrome knot with a slow light sweep across it
+  const s = 340 + 24 * ease(k / 10), a = ease(k / 1.4);
+  const kc = document.createElement("canvas"); kc.width = kc.height = 1000; const kx = kc.getContext("2d"); kx.drawImage(IMG.knot, 0, 0);
+  kx.globalCompositeOperation = "source-atop"; const sx = -600 + 2200 * easeIO((k - 0.6) / 3.2);
+  const g = kx.createLinearGradient(sx - 220, 0, sx + 220, 1000); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, "rgba(255,255,255,0.55)"); g.addColorStop(1, "rgba(255,255,255,0)"); kx.fillStyle = g; kx.fillRect(0, 0, 1000, 1000);
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 330); ctx.rotate(0.08 * (1 - ease(k / 4)) + Math.sin(t * 0.4) * 0.02);
+  ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a * 0.22; ctx.drawImage(IMG.spot, -s * 0.8, -s * 0.8, s * 1.6, s * 1.6); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = a;
+  ctx.drawImage(kc, -s / 2, -s / 2, s, s); ctx.restore();
+  reveal("Nexa", W / 2, 630, t, 43.2, 60, { size: 130 });
+  reveal("The work, done.", W / 2, 735, t, 44.4, 60, { size: 50, italic: true, color: "#e9e2d2" });
+  sans("nexaagents.dev", W / 2, 832, { size: 26, weight: 600, color: INK, alpha: ease((k - 4.0) / 1.2), track: 3 });
+  sans("Free in your browser", W / 2, 872, { size: 18, weight: 500, alpha: ease((k - 4.6) / 1.2) * 0.8, track: 4 });
+  const end = clamp01((t - 50.6) / 1.4); if (end > 0) { ctx.fillStyle = `rgba(0,0,0,${end})`; ctx.fillRect(0, 0, W, H); }
+}
+function draw(t) {
+  ctx.filter = "none";
+  if (t < 6.3) sOpen(t); else if (t < 12.3) sAsk(t); else if (t < 18.3) sPlan(t); else if (t < 24.3) sSources(t); else if (t < 30.3) sReport(t); else if (t < 36.3) sData(t); else if (t < 42) sAgents(t); else sEnd(t);
+  // dissolve through black between chapters
+  for (const c of [6.3, 12.3, 18.3, 24.3, 30.3, 36.3, 42]) { const d = Math.abs(t - c); if (d < 0.35) { ctx.fillStyle = `rgba(0,0,0,${1 - d / 0.35})`; ctx.fillRect(0, 0, W, H); } }
+  // grain, vignette and letterbox
+  ctx.save(); ctx.globalCompositeOperation = "overlay"; const ox = Math.floor(Math.random() * 256), oy = Math.floor(Math.random() * 256);
+  ctx.translate(-ox, -oy); ctx.fillStyle = ctx.createPattern(IMG.grain, "repeat"); ctx.fillRect(0, 0, W + 256, H + 256); ctx.restore();
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 1.0); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.55)"); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, BAR); ctx.fillRect(0, H - BAR, W, BAR);
+}
+
+// ---------- score: piano, strings and cello, synthesized ----------
+async function score() {
+  const ac = new OfflineAudioContext(2, SR * TOTAL, SR);
+  const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const noise = ac.createBuffer(1, SR * 2, SR); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const master = ac.createGain(); master.gain.value = 2.0;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 2.5; comp.attack.value = 0.02; comp.release.value = 0.4;
+  const lim = ac.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
+  master.connect(comp); comp.connect(lim); lim.connect(ac.destination);
+  // a long, soft hall
+  const ir = ac.createBuffer(2, SR * 5, SR); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { lp = lp * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = lp * Math.pow(1 - i / d.length, 2.6) * (i < SR * 0.02 ? i / (SR * 0.02) : 1); } }
+  const hall = ac.createConvolver(); hall.buffer = ir; const hallOut = ac.createGain(); hallOut.gain.value = 0.85; hall.connect(hallOut); hallOut.connect(master);
+  const send = (node, amt) => { const g = ac.createGain(); g.gain.value = amt; node.connect(g); g.connect(hall); };
+  const noiseSrc = (t, dur) => { const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; s.start(t, Math.random()); s.stop(t + dur); return s; };
+
+  function piano(t, m, vel = 0.25, pan = 0, len = 1) {
+    const f = N(m), out = ac.createGain(), p = ac.createStereoPanner(); out.gain.value = vel; p.pan.value = pan; out.connect(p); p.connect(master); send(p, 0.55);
+    const tone = ac.createBiquadFilter(); tone.type = "lowpass"; tone.frequency.setValueAtTime(Math.min(9000, f * 9), t); tone.frequency.exponentialRampToValueAtTime(Math.max(400, f * 2), t + 2.5 * len); tone.connect(out);
+    for (let n = 1; n <= 7; n++) {
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * n * Math.sqrt(1 + 0.0004 * n * n); o.detune.value = (Math.random() - 0.5) * 4;
+      const amp = 1 / Math.pow(n, 1.4), dec = Math.max(0.5, (4.2 - 0.45 * n) * (f < 260 ? 1.3 : 1)) * len;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(amp, t + 0.004); g.gain.exponentialRampToValueAtTime(amp * 0.35, t + 0.18); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      o.connect(g); g.connect(tone); o.start(t); o.stop(t + dec + 0.05);
+    }
+    const h = noiseSrc(t, 0.04), hf = ac.createBiquadFilter(), hg = ac.createGain(); hf.type = "bandpass"; hf.frequency.value = Math.min(4000, f * 4); hg.gain.setValueAtTime(0.12, t); hg.gain.exponentialRampToValueAtTime(0.0001, t + 0.03); h.connect(hf); hf.connect(hg); hg.connect(out);
+  }
+  function strings(t0, t1, ms, g = 0.03, cut = 1800, att = 1.8, rel = 2.2) {
+    const f = ac.createBiquadFilter(), a = ac.createGain(); f.type = "lowpass"; f.Q.value = 0.5; f.frequency.value = cut;
+    a.gain.setValueAtTime(0.0001, t0); a.gain.linearRampToValueAtTime(g, t0 + att); a.gain.setValueAtTime(g, t1); a.gain.linearRampToValueAtTime(0.0001, t1 + rel);
+    f.connect(a); a.connect(master); send(a, 0.7);
+    const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 5.2; lg.gain.value = 7; lfo.connect(lg); lfo.start(t0); lfo.stop(t1 + rel);
+    for (const m of ms) for (const det of [-6, 0, 6]) { const o = ac.createOscillator(), p = ac.createStereoPanner(); o.type = "sawtooth"; o.frequency.value = N(m); o.detune.value = det; lg.connect(o.detune); p.pan.value = det / 10; o.connect(p); p.connect(f); o.start(t0); o.stop(t1 + rel + 0.1); }
+  }
+  function swell(t0, t1, ms, g0, g1, cut0, cut1) {
+    const f = ac.createBiquadFilter(), a = ac.createGain(); f.type = "lowpass"; f.frequency.setValueAtTime(cut0, t0); f.frequency.exponentialRampToValueAtTime(cut1, t1);
+    a.gain.setValueAtTime(g0, t0); a.gain.linearRampToValueAtTime(g1, t1); a.gain.linearRampToValueAtTime(0.0001, t1 + 0.08); f.connect(a); a.connect(master); send(a, 0.6);
+    for (const m of ms) for (const det of [-7, 0, 7]) { const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = N(m); o.detune.value = det; o.connect(f); o.start(t0); o.stop(t1 + 0.1); }
+  }
+  function pulse(t, g = 0.35) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.25); a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g, t + 0.01); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.7); o.connect(a); a.connect(master); o.start(t); o.stop(t + 0.75); }
+  function shaker(t, g = 0.03) { const n = noiseSrc(t, 0.12), f = ac.createBiquadFilter(), a = ac.createGain(); f.type = "highpass"; f.frequency.value = 7000; a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g, t + 0.02); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); n.connect(f); f.connect(a); a.connect(master); send(a, 0.2); }
+  function ping(t, m, g = 0.07, pan = 0) { const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(master); send(p, 0.8); for (const [r, amp, d] of [[1, 1, 1.8], [2.76, 0.35, 0.9], [5.4, 0.12, 0.4]]) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = N(m) * r; a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g * amp, t + 0.003); a.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(a); a.connect(p); o.start(t); o.stop(t + d + 0.05); } }
+  function key(t, g = 0.025) { const n = noiseSrc(t, 0.03), f = ac.createBiquadFilter(), a = ac.createGain(); f.type = "bandpass"; f.frequency.value = 2600 + Math.random() * 800; f.Q.value = 2; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.025); n.connect(f); f.connect(a); a.connect(master); }
+  function air(tEnd, dur = 1.6, g = 0.05) { const t = tEnd - dur, n = noiseSrc(t, dur + 0.8), f = ac.createBiquadFilter(), a = ac.createGain(); f.type = "bandpass"; f.Q.value = 0.8; f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(5000, tEnd); a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(g, tEnd); a.gain.exponentialRampToValueAtTime(0.0001, tEnd + 0.7); n.connect(f); f.connect(a); a.connect(master); send(a, 0.5); }
+  function boom(t, g = 0.9) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + 2); a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g, t + 0.02); a.gain.exponentialRampToValueAtTime(0.0001, t + 4.5); o.connect(a); a.connect(master); o.start(t); o.stop(t + 4.6);
+    const n = noiseSrc(t, 3), f = ac.createBiquadFilter(), b = ac.createGain(); f.type = "lowpass"; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(80, t + 2); b.gain.setValueAtTime(0.3 * g, t); b.gain.exponentialRampToValueAtTime(0.0001, t + 2.8); n.connect(f); f.connect(b); b.connect(master); send(b, 0.8); }
+
+  // harmony in D major: Bm, G, D, A, Bm, G, A, then home to D
+  const CH = [
+    { root: 35, voice: [54, 59, 62, 66], motif: [71, 74, 78, 74] }, { root: 31, voice: [55, 59, 62, 67], motif: [71, 74, 79, 74] },
+    { root: 38, voice: [54, 57, 62, 66], motif: [69, 74, 78, 74] }, { root: 33, voice: [52, 57, 61, 64], motif: [69, 73, 76, 73] },
+    { root: 35, voice: [54, 59, 62, 66], motif: [71, 74, 78, 81] }, { root: 31, voice: [55, 59, 62, 67], motif: [71, 74, 79, 83] },
+    { root: 33, voice: [52, 57, 61, 64, 69], motif: [69, 73, 76, 81] },
+  ];
+  // 0 to 12: solo piano, sparse, answering the words on screen
+  for (const [t, m, v] of [[0.8, 66, 0.2], [2.6, 71, 0.22], [3.4, 74, 0.16], [4.2, 78, 0.14], [6.0, 67, 0.2], [7.5, 71, 0.16], [9.0, 74, 0.16], [10.4, 79, 0.2]]) piano(t, m, v, (m - 72) / 20, 1.3);
+  piano(0.8, 47, 0.18, -0.2, 1.6); piano(6.0, 43, 0.18, -0.2, 1.6);
+  strings(6, 12, [59, 62, 67], 0.012, 1100, 3, 2);
+  for (let i = 0; i < PROMPT.length; i++) if (PROMPT[i] !== " ") key(TYPE_T0 + i * TYPE_DT, 0.02 + Math.random() * 0.01);
+  ping(SEND_T, 86, 0.06, 0); air(SEND_T + 0.3, 1.2, 0.04);
+  // 12 onward: strings, cello and a steady piano figure
+  for (let c = 2; c < 7; c++) {
+    const t0 = c * 6, ch = CH[c], step = c >= 4 ? 0.375 : 0.75;
+    strings(t0, t0 + 6, ch.voice, 0.016 + 0.004 * (c - 2), 1500 + 300 * (c - 2), 1.2, 1.6);
+    strings(t0, t0 + 6, [ch.root + 12, ch.root + 24], c >= 3 ? 0.02 : 0.012, 700, 1.0, 1.4);
+    for (let t = t0, i = 0; t < t0 + 6 - 0.01; t += step, i++) piano(t, ch.motif[i % 4] + (c === 6 && i >= 8 ? 12 : 0), (i % 2 ? 0.1 : 0.15) * (c === 6 ? 0.8 + 0.4 * (i / 16) : 1), ((i % 4) - 1.5) / 4, 0.9);
+    piano(t0, ch.root + 12, 0.16, -0.25, 1.4);
+    if (c >= 3) for (let t = t0; t < t0 + 6 - 0.01; t += 1.5) pulse(t, c === 6 ? 0.3 : 0.22);
+    if (c >= 4) for (let t = t0 + 0.375; t < t0 + 6; t += 0.75) shaker(t, 0.025);
+  }
+  // events on screen
+  PLAN.forEach((_, i) => ping(CHECK_T(i), [74, 78, 81, 86][i], 0.05, (i - 1.5) / 3));
+  SOURCES.forEach((_, i) => ping(SRC_T(i), [78, 81, 83, 86, 90, 86, 83, 81][i], 0.035, ((i % 4) - 1.5) / 2.5));
+  AGENTS.forEach((_, i) => ping(AGENT_T(i), [69, 73, 76, 81, 85, 88][i], 0.04, (i - 2.5) / 3));
+  for (const c of [18.3, 24.3, 30.3, 36.3]) air(c, 1.4, 0.035);
+  // build into the final chord
+  swell(39, 42, [57, 61, 64, 69, 73], 0.0001, 0.045, 600, 5000); air(42, 3, 0.07);
+  // 42: home to D, everything opens up
+  boom(42, 0.45);
+  for (const m of [38, 50, 57, 62, 66, 69, 74]) piano(42, m, 0.22, (m - 60) / 30, 2.2);
+  strings(42, 48.5, [50, 57, 62, 66, 69, 74], 0.04, 3200, 0.25, 3.5);
+  strings(42, 48.5, [26, 38], 0.03, 600, 0.3, 3.5);
+  for (const [t, m] of [[44.4, 78], [45.6, 81], [46.8, 86], [48.6, 74]]) piano(t, m, 0.13, 0.15, 1.6);
+  master.gain.setValueAtTime(2.0, 49.5); master.gain.linearRampToValueAtTime(0.0001, 51.9);
+  return await ac.startRendering();
+}
+
+// ---------- render ----------
+window.status = "loading";
+(async () => {
+  try {
+    for (const f of [`400 96px ${SERIF}`, `italic 400 96px ${SERIF}`, "400 50px Inter", "500 30px Inter", "600 20px Inter"]) await document.fonts.load(f);
+    await loadAll();
+    draw(47.5); window.poster = cv.toDataURL("image/png");
+    const fm = location.hash.match(/frames=([0-9.,]+)/);
+    if (fm) { window.frames = fm[1].split(",").map(Number).map((t) => { draw(t); return cv.toDataURL("image/jpeg", 0.85); }); window.status = "frames"; return; }
+    window.status = "audio";
+    const audio = await score();
+    // gentle soft clip so peaks never pass full scale
+    for (let c = 0; c < 2; c++) { const d = audio.getChannelData(c); for (let i = 0; i < d.length; i++) { const x = d[i], a = Math.abs(x); if (a > 0.75) d[i] = Math.sign(x) * (0.75 + 0.22 * Math.tanh((a - 0.75) / 0.22)); } }
+    { const L = audio.getChannelData(0), R = audio.getChannelData(1); let peak = 0; const rms = []; for (let s = 0; s < TOTAL; s += 4) { let acc = 0, n = 0; for (let i = s * SR; i < Math.min(L.length, (s + 4) * SR); i++) { const v = (L[i] + R[i]) / 2; acc += v * v; n++; peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i])); } rms.push(Math.round(20 * Math.log10(Math.sqrt(acc / n) + 1e-9))); } window.levels = { peak: Math.round(peak * 1000) / 1000, rms }; }
+    const aCfg = { codec: "mp4a.40.2", sampleRate: SR, numberOfChannels: 2, bitrate: 192000 };
+    if (!(await AudioEncoder.isConfigSupported(aCfg)).supported) throw new Error("no aac encoder");
+    window.audioCodec = "aac";
+    const vCfg = { codec: "avc1.640028", width: W, height: H, bitrate: 10_000_000, framerate: FPS, bitrateMode: "variable", latencyMode: "quality", avc: { format: "avc" } };
+    const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: "avc", width: W, height: H, frameRate: FPS }, audio: { codec: "aac", numberOfChannels: 2, sampleRate: SR }, fastStart: "in-memory", firstTimestampBehavior: "offset" });
+    let err = null;
+    const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => { err = String(e); } }); aenc.configure(aCfg);
+    const venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => { err = String(e); } }); venc.configure(vCfg);
+    const L = audio.getChannelData(0), R = audio.getChannelData(1); let aPos = 0;
+    const pushAudioUntil = (sec) => { const end = Math.min(L.length, Math.round(sec * SR)); while (aPos < end) { const n = Math.min(4800, L.length - aPos), buf = new Float32Array(n * 2); buf.set(L.subarray(aPos, aPos + n), 0); buf.set(R.subarray(aPos, aPos + n), n); const ad = new AudioData({ format: "f32-planar", sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(aPos / SR * 1e6), data: buf }); aenc.encode(ad); ad.close(); aPos += n; } };
+    const frames = TOTAL * FPS; window.status = "encoding";
+    for (let f = 0; f < frames; f++) {
+      draw(f / FPS);
+      const vf = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+      venc.encode(vf, { keyFrame: f % FPS === 0 }); vf.close(); pushAudioUntil((f + 1) / FPS);
+      if (venc.encodeQueueSize > 6) await new Promise((r) => venc.addEventListener("dequeue", r, { once: true }));
+      if (err) throw new Error(err); window.progress = f / frames;
+    }
+    pushAudioUntil(TOTAL + 1); await venc.flush(); await aenc.flush(); muxer.finalize();
+    window.out = new Uint8Array(muxer.target.buffer); window.status = "done";
+  } catch (e) { window.status = "error: " + (e && e.message || e); }
+})();
+window.chunk = (i, size) => { const a = window.out.subarray(i, i + size); let s = ""; for (let j = 0; j < a.length; j += 0x8000) s += String.fromCharCode.apply(null, a.subarray(j, j + 0x8000)); return btoa(s); };
+</script>
+</body></html>

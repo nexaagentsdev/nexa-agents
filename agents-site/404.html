@@ -59,13 +59,16 @@
     .social a { width: 38px; height: 38px; border-radius: 50%; display: inline-grid; place-items: center; color: #c9d4dc; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); text-decoration: none; transition: transform .3s cubic-bezier(.34,1.56,.64,1), color .2s, border-color .2s, background .2s; }
     .social a:hover { transform: translateY(-3px); color: #03140d; background: #3ee6a8; border-color: #3ee6a8; }
     .social svg { display: block; }
+    /* Brand: the chrome knot, with breathing room before the name */
+    .brand { gap: 14px !important; }
+    .brand-knot { width: 34px; height: 34px; display: block; flex: none; object-fit: contain; filter: drop-shadow(0 0 10px rgba(62,230,168,.28)); }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
   </style>
 </head>
 <body>
   <div class="aurora" aria-hidden="true" data-gain="0.32"><i class="a1"></i><i class="a2"></i><i class="a3"></i><i class="a4"></i><span class="grain"></span></div>
   <main class="wrap">
-    <a class="brand" href="/"><span class="dot"></span>Nexa</a>
+    <a class="brand" href="/"><img class="brand-knot" src="/icons/logo-knot.png" alt="" width="34" height="34">Nexa</a>
     <div class="scene" aria-hidden="true">
       <span class="ring"></span><span class="ring r2"></span>
       <span class="q a">?</span><span class="q b">?</span><span class="q c">?</span>

@@ -59,3 +59,7 @@ h2.rv.in::before { transform: scaleY(1); }
 .social svg { display: block; }
 footer .social { margin-left: auto; }
 footer div { align-items: center; }
+
+/* Brand: the chrome knot, with breathing room before the name */
+.brand { gap: 14px !important; }
+.brand-knot { width: 34px; height: 34px; display: block; flex: none; object-fit: contain; filter: drop-shadow(0 0 10px rgba(62,230,168,.28)); }
