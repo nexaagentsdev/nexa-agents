@@ -11,6 +11,7 @@
   <a href="https://nexaagents.dev"><img alt="Website" src="https://img.shields.io/badge/website-nexaagents.dev-3ee6a8?style=for-the-badge&labelColor=0b0f14"></a>
   <a href="https://nexaagentsdev.github.io/nexa-agents/"><img alt="Watch the tutorial" src="https://img.shields.io/badge/watch-tutorial-3ee6a8?style=for-the-badge&labelColor=0b0f14"></a>
   <a href="https://x.com/nexaagentsdev"><img alt="Follow on X" src="https://img.shields.io/badge/follow-%40nexaagentsdev-3ee6a8?style=for-the-badge&labelColor=0b0f14"></a>
+  <a href="https://nexaagents.dev/proof.html"><img alt="Proof it works" src="https://img.shields.io/badge/proof-real%20outputs-3ee6a8?style=for-the-badge&labelColor=0b0f14"></a>
 </p>
 
 <table align="center">

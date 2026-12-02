@@ -1,0 +1,4 @@
+Prompt sent to Nova in Nexa Studio:
+Generate an image: a minimal paper plane logo in mint green on a dark background
+
+The image in this folder is the unedited result (Cloudflare Workers AI, flux-1-schnell).

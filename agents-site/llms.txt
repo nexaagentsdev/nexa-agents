@@ -13,6 +13,14 @@
 - Shareable reports: any finished task or deep research report can be published as a public read-only page with its sources. Example: https://nexaagents.dev/r/v6rwnjh
 - Health check: GET https://nexaagents.dev/api/health returns which services are connected.
 
+## Verified examples (real outputs, not mockups)
+
+- Proof page with live service status: https://nexaagents.dev/proof.html
+- Deep research report (dozens of sources read): https://nexaagents.dev/r/gu52v2c
+- Task report (pricing comparison, five sources): https://nexaagents.dev/r/v6rwnjh
+- Image made by Nova: https://nexaagents.dev/examples/nova-paper-plane.jpg
+- Sample PDF and what the file reader returns: https://nexaagents.dev/examples/trading-plan.pdf and https://nexaagents.dev/examples/trading-plan.extracted.json
+
 ## Try every feature from the command line (no account, no key)
 
 Chat with sourced web search (Scout). Streams plain text; tool steps arrive as lines that start with the byte 0x1E followed by JSON:

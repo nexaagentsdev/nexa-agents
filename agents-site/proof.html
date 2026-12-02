@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof it works · Nexa</title>
+<meta name="description" content="Real outputs made by Nexa: a deep research report, a task report, an image from Nova and a PDF read by the file reader, plus live service status and commands to try it yourself.">
+<link rel="canonical" href="https://nexaagents.dev/proof.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Nexa">
+<meta property="og:title" content="Proof it works · Nexa"><meta property="og:description" content="Real outputs made by Nexa, live service status, and commands to try every feature yourself.">
+<meta property="og:url" content="https://nexaagents.dev/proof.html"><meta property="og:image" content="https://nexaagents.dev/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@nexaagentsdev"><meta name="twitter:image" content="https://nexaagents.dev/og-image.jpg">
+<link rel="icon" href="/icons/favicon-48.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #04070a; --ink: #eef2f5; --muted: #95a3b0; --line: rgba(255,255,255,.09); --mint: #3ee6a8; --card: rgba(12,17,22,.82); }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--ink); font: 400 17px/1.65 Inter, system-ui, sans-serif; background: radial-gradient(1200px 600px at 15% -10%, rgba(46,214,150,.16), transparent 60%), radial-gradient(900px 500px at 100% 0%, rgba(124,108,240,.12), transparent 60%), var(--bg); min-height: 100vh; overflow-x: hidden; }
+a { color: var(--mint); }
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: rgba(4,7,10,.82); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 18px; }
+.brand img { width: 30px; height: 30px; filter: drop-shadow(0 0 10px rgba(62,230,168,.3)); }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 10px 16px; font: 600 14px Inter, sans-serif; text-decoration: none; border: 1px solid var(--line); color: var(--ink); background: rgba(255,255,255,.04); white-space: nowrap; }
+.btn.accent { background: var(--mint); border-color: var(--mint); color: #03140d; }
+main { max-width: 1040px; margin: 0 auto; padding: 56px 20px 40px; }
+.kick { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--mint); }
+h1 { font: 400 clamp(44px, 8vw, 76px)/1.02 'Instrument Serif', Georgia, serif; margin: 12px 0 16px; }
+h1 em { color: #9df5d2; }
+.lead { color: #c9d3da; font-size: 19px; max-width: 680px; margin: 0; }
+h2 { font: 700 24px/1.3 Inter, sans-serif; margin: 56px 0 6px; letter-spacing: -.01em; }
+.sub { color: var(--muted); margin: 0 0 18px; }
+.status { margin-top: 30px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.st { padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 15px; display: flex; align-items: center; gap: 10px; }
+.st i { width: 10px; height: 10px; border-radius: 50%; background: #55606b; flex: none; }
+.st.on i { background: var(--mint); box-shadow: 0 0 10px var(--mint); } .st.off i { background: #e5675a; }
+.st small { display: block; color: var(--muted); font-size: 12.5px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.card { padding: 22px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card .tag { align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mint); background: rgba(62,230,168,.1); border: 1px solid rgba(62,230,168,.3); padding: 5px 10px; border-radius: 999px; }
+.card .tag.deep { color: #b9adff; background: rgba(124,108,240,.12); border-color: rgba(124,108,240,.35); }
+.card h3 { margin: 0; font-size: 19px; line-height: 1.35; }
+.card p { margin: 0; color: #c3ccd3; font-size: 15px; }
+.card .go { margin-top: auto; font-weight: 600; text-decoration: none; }
+.card img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); display: block; }
+.grid { align-items: start; }
+pre { margin: 0; padding: 14px 16px; border-radius: 14px; background: #070b0e; border: 1px solid var(--line); color: #d5dde3; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-x: auto; white-space: pre; }
+.links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.note { color: var(--muted); font-size: 14px; margin-top: 40px; }
+footer { text-align: center; color: var(--muted); font-size: 13px; padding: 20px 20px 44px; }
+@media (max-width: 600px) { main { padding-top: 36px; } .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="/"><img src="/icons/logo-knot.png?v=2" alt="" width="30" height="30">Nexa</a><span class="sp"></span><a class="btn hide-sm" href="https://github.com/nexaagentsdev/nexa-agents" target="_blank" rel="noopener">GitHub</a><a class="btn accent" href="/agents.html">Try Nexa free</a></header>
+<main>
+  <div class="kick">Proof it works</div>
+  <h1>Real outputs. <em>Nothing staged.</em></h1>
+  <p class="lead">Everything below was made by Nexa itself, using the same agents anyone can use for free at nexaagents.dev. Open the results, or run the same requests yourself with the commands at the bottom.</p>
+
+  <div class="status" id="status" aria-live="polite">
+    <div class="st" data-k="ai"><i></i><span>Language model<small>Checking</small></span></div>
+    <div class="st" data-k="search"><i></i><span>Web search<small>Checking</small></span></div>
+    <div class="st" data-k="market"><i></i><span>Market data<small>Checking</small></span></div>
+    <div class="st" data-k="images"><i></i><span>Image generation<small>Checking</small></span></div>
+    <div class="st" data-k="cloud"><i></i><span>Accounts and sharing<small>Checking</small></span></div>
+  </div>
+  <p class="sub" style="margin-top:10px">Live from <a href="/api/health">/api/health</a> each time this page loads.</p>
+
+  <h2>Reports written by the agents</h2>
+  <p class="sub">Published with the Share button in Studio. Every claim links back to the page it came from.</p>
+  <div class="grid">
+    <div class="card"><span class="tag deep">Deep research</span><h3>AI agents in small business customer support</h3><p>Scout planned the research, searched the web many times, read dozens of sources and wrote a report with chapters and citations.</p><a class="go" href="/r/gu52v2c">Read the report</a></div>
+    <div class="card"><span class="tag">Task report</span><h3>Notion, Obsidian and Evernote pricing compared</h3><p>One goal in, a planned and sourced comparison out, with a pricing table and five linked sources.</p><a class="go" href="/r/v6rwnjh">Read the report</a></div>
+  </div>
+
+  <h2>An image made by Nova</h2>
+  <p class="sub">The unedited result of one prompt in Studio.</p>
+  <div class="grid">
+    <div class="card"><img src="/examples/nova-paper-plane.jpg" alt="A mint green paper plane logo on a dark background, made by Nova" width="1024" height="1024" loading="lazy"><p><b>Prompt:</b> Generate an image: a minimal paper plane logo in mint green on a dark background</p></div>
+    <div class="card"><span class="tag">File reading</span><h3>A PDF, read by the file reader</h3><p>This is the plan a knowledge agent answers from. Download <a href="/examples/trading-plan.pdf">trading-plan.pdf</a>; this is exactly what <code>/api/extract</code> returns for it:</p>
+<pre>My trading rules
+
+- Max risk per trade: 1% of account
+- Only trade EUR/USD and gold during
+  the London session
+- Stop loss is placed before entry,
+  never moved further away
+- No new trades after three losses
+  in one day</pre><p>Raw response: <a href="/examples/trading-plan.extracted.json">trading-plan.extracted.json</a></p></div>
+  </div>
+
+  <h2>Run it yourself</h2>
+  <p class="sub">No account and no key. Guests are rate limited per minute, so space out repeated calls.</p>
+  <pre>curl -N -X POST https://nexaagents.dev/api/chat -H "Content-Type: application/json" \
+  -d '{"agentId":"scout","messages":[{"role":"user","content":"What changed in the EU AI Act this year? Cite sources."}]}'
+
+curl -N -X POST https://nexaagents.dev/api/task -H "Content-Type: application/json" \
+  -d '{"agentId":"scout","mode":"task","goal":"Compare the three most popular open source vector databases"}'
+
+curl -s https://nexaagents.dev/examples/trading-plan.pdf | base64 -w0 > plan.b64
+curl -X POST https://nexaagents.dev/api/extract -H "Content-Type: application/json" \
+  -d "{\"file\":{\"mime\":\"application/pdf\",\"data\":\"$(cat plan.b64)\"}}"</pre>
+  <div class="links"><a class="btn" href="/llms.txt">llms.txt</a><a class="btn" href="https://github.com/nexaagentsdev/nexa-agents" target="_blank" rel="noopener">Source code</a><a class="btn" href="https://github.com/nexaagentsdev/nexa-agents/blob/main/docs/API.md" target="_blank" rel="noopener">API docs</a><a class="btn" href="https://x.com/nexaagentsdev" target="_blank" rel="noopener">Updates on X</a></div>
+
+  <p class="note">What Nexa does not do: agents never send, post, buy or schedule anything for you, and there are no jobs running in the background. Work happens while the page is open. Agents never give buy or sell signals.</p>
+</main>
+<footer><a href="/">nexaagents.dev</a></footer>
+<script>(function(){fetch("/api/health").then(function(r){return r.json();}).then(function(h){var m={ai:[!!h.ai,h.ai?(h.provider||"Connected")+(h.model?" · "+h.model:""):"Not connected"],search:[!!h.search,h.search?"Connected":"Not connected"],market:[!!h.market,h.market?"Connected":"Not connected"],images:[!!h.images,h.images?"Connected":"Not connected"],cloud:[!!h.cloud,h.cloud?"Connected":"Not connected"]};document.querySelectorAll("#status .st").forEach(function(el){var v=m[el.getAttribute("data-k")];if(!v)return;el.classList.add(v[0]?"on":"off");el.querySelector("small").textContent=v[1];});}).catch(function(){document.querySelectorAll("#status small").forEach(function(s){s.textContent="Could not check";});});})();</script>
+</body>
+</html>
