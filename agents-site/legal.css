@@ -63,3 +63,13 @@ footer div { align-items: center; }
 /* Brand: the chrome knot, with breathing room before the name */
 .brand { gap: 14px !important; }
 .brand-knot { width: 34px; height: 34px; display: block; flex: none; object-fit: contain; filter: drop-shadow(0 0 10px rgba(62,230,168,.28)); }
+
+/* Social buttons never shrink or touch, and the hover colour only applies with a real pointer */
+.social { flex: none; gap: 12px !important; }
+.social a { flex: none; }
+@media (hover: none) { .social a:hover { transform: none; color: #c9d4dc; background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.14); } }
+/* Logo sits close to the name */
+.brand { gap: 10px !important; }
+
+/* Round social buttons keep their own size; the bigger tap area trick for text links does not apply */
+footer .social a { margin: 0 !important; padding: 0 !important; }

@@ -13,7 +13,7 @@ window.render = async () => {
   const img = new Image(); await new Promise((r) => { img.onload = r; img.src = "data:image/png;base64,${src}"; });
   const S = 192, big = document.createElement("canvas"); big.width = big.height = 768; const b = big.getContext("2d");
   // the knot fills the middle of the source; crop a little of the empty border
-  const m = img.width * 0.1; b.drawImage(img, m, m, img.width - 2 * m, img.height - 2 * m, 0, 0, 768, 768);
+  const m = img.width * 0.17; b.drawImage(img, m, m, img.width - 2 * m, img.height - 2 * m, 0, 0, 768, 768);
   const d = b.getImageData(0, 0, 768, 768), p = d.data;
   for (let i = 0; i < p.length; i += 4) {
     const r = p[i], g = p[i + 1], bl = p[i + 2], lum = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
