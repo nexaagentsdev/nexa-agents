@@ -13,6 +13,17 @@
   <a href="https://x.com/nexaagentsdev"><img alt="Follow on X" src="https://img.shields.io/badge/follow-%40nexaagentsdev-3ee6a8?style=for-the-badge&labelColor=0b0f14"></a>
 </p>
 
+<table align="center">
+  <tr>
+    <td align="center">
+      <b>$NEXA is live on Elysium</b><br>
+      <sub>Official contract address</sub><br>
+      <code>removed</code><br>
+      <sub>Also listed at the top of <a href="https://nexaagents.dev">nexaagents.dev</a>. Only trust this address from our website, this repository or <a href="https://x.com/nexaagentsdev">@nexaagentsdev</a>.</sub>
+    </td>
+  </tr>
+</table>
+
 <p align="center">
   <a href="https://nexaagentsdev.github.io/nexa-agents/">
     <img src="brand/video/nexa-tutorial-cover.png" alt="Watch the Nexa tutorial" width="100%">

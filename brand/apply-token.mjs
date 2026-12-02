@@ -9,12 +9,14 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const site = path.resolve(here, "..", "agents-site");
 const CA = (process.argv[2] || "").trim();
-const LINK = (process.argv[3] || "").trim();
+const IMAGE_ONLY = process.argv.includes("--image-only");
+const LINK = ((process.argv[3] || "").startsWith("--") ? "" : (process.argv[3] || "")).trim();
 if (!/^[A-Za-z0-9]{20,90}$/.test(CA)) { console.error("CA looks wrong: letters and digits only, 20 to 90 characters"); process.exit(1); }
 if (LINK && !/^https:\/\/[^\s"'<>]+$/.test(LINK)) { console.error("link must start with https://"); process.exit(1); }
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // ---------- 1. website ----------
+if (!IMAGE_ONLY) {
 const idx = path.join(site, "index.html");
 let html = fs.readFileSync(idx, "utf8");
 html = html.replace(/\s*<!-- token:start -->[\s\S]*?<!-- token:end -->/, "");
@@ -54,6 +56,7 @@ if (!css.includes(".token-card")) {
   fs.writeFileSync(cssFile, css);
 }
 console.log("site: token card added");
+}
 
 // ---------- 2. announcement image ----------
 const b64 = (f) => fs.readFileSync(path.join(here, f)).toString("base64");
@@ -94,10 +97,15 @@ window.render = async () => {
   x.fillStyle = "rgba(205,216,224,0.78)"; x.font = "500 46px Inter";
   ["Backed by a product you can use today: AI agents that", "plan the work, read the sources and deliver finished reports."].forEach((t, i) => x.fillText(t, L, 860 + i * 66));
   // contract address box
-  x.font = "500 38px 'JetBrains Mono'"; const caW = Math.max(900, x.measureText(CA).width + 220);
-  const by = 1080; rr(x, L, by, caW, 128, 28); x.fillStyle = "rgba(10,16,20,0.86)"; x.fill(); x.strokeStyle = "rgba(255,255,255,0.16)"; x.lineWidth = 3; x.stroke();
-  x.fillStyle = "#8b98a5"; x.font = "800 30px Inter"; x.letterSpacing = "4px"; x.fillText("CA", L + 44, by + 76); x.letterSpacing = "0px";
-  x.fillStyle = "#eef3f6"; x.font = "500 38px 'JetBrains Mono'"; x.fillText(CA, L + 140, by + 78);
+  // where to find the official contract address (the address itself lives on the website)
+  const by = 1080, msg = "The official contract address is on our website", sub = "Always copy it from nexaagents.dev";
+  x.font = "600 40px Inter"; const bw = Math.max(x.measureText(msg).width, 700) + 190;
+  rr(x, L, by, bw, 150, 30); x.fillStyle = "rgba(10,16,20,0.86)"; x.fill(); x.strokeStyle = "rgba(62,230,168,0.4)"; x.lineWidth = 3; x.stroke();
+  x.save(); x.translate(L + 70, by + 75); x.strokeStyle = "#3ee6a8"; x.lineWidth = 5; x.lineCap = "round"; x.lineJoin = "round";
+  x.beginPath(); x.moveTo(-16, -26); x.lineTo(16, -26); x.lineTo(16, 26); x.lineTo(-16, 26); x.closePath(); x.stroke();
+  x.beginPath(); x.moveTo(-5, -10); x.lineTo(5, 0); x.lineTo(-5, 10); x.stroke(); x.restore();
+  x.fillStyle = "#eef3f6"; x.font = "600 40px Inter"; x.fillText(msg, L + 130, by + 66);
+  x.fillStyle = "rgba(205,216,224,0.62)"; x.font = "500 32px Inter"; x.fillText(sub, L + 130, by + 112);
   // footer line
   x.font = "700 44px Inter"; const cta = "nexaagents.dev", cw = x.measureText(cta).width + 96;
   rr(x, L, 1340, cw, 100, 50); x.fillStyle = "#3ee6a8"; x.fill(); x.fillStyle = "#03140d"; x.fillText(cta, L + 48, 1406);
