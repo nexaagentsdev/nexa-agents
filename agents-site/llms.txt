@@ -12,6 +12,30 @@
 - Image generation: Nova can draw concept images.
 - Health check: GET https://nexaagents.dev/api/health returns which services are connected.
 
+## Try every feature from the command line (no account, no key)
+
+Chat with sourced web search (Scout). Streams plain text; tool steps arrive as lines that start with the byte 0x1E followed by JSON:
+
+    curl -N -X POST https://nexaagents.dev/api/chat -H "Content-Type: application/json" \
+      -d '{"agentId":"scout","messages":[{"role":"user","content":"What changed in the EU AI Act this year? Cite sources."}]}'
+
+Image generation (Nova). The generate_image step returns the picture as an image URL or data URL:
+
+    curl -N -X POST https://nexaagents.dev/api/chat -H "Content-Type: application/json" \
+      -d '{"agentId":"nova","messages":[{"role":"user","content":"Generate an image: a minimal paper plane logo"}]}'
+
+Multi step task (mode "task", or "deep" for a longer report). Streams NDJSON events: plan, tool, tool_done, writing, delta, final:
+
+    curl -N -X POST https://nexaagents.dev/api/task -H "Content-Type: application/json" \
+      -d '{"agentId":"scout","mode":"task","goal":"Compare the three most popular open source vector databases"}'
+
+File reading. Send a PDF or image as base64; returns the extracted text as JSON {"text": ...}:
+
+    curl -X POST https://nexaagents.dev/api/extract -H "Content-Type: application/json" \
+      -d '{"file":{"mime":"application/pdf","data":"<base64 of the PDF>"}}'
+
+Guest requests are rate limited per minute, so space out repeated calls.
+
 ## What it does not do
 
 - Agents do not send, post, buy or schedule anything on your behalf. They write drafts, plans and reports for you to use.

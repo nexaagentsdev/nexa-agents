@@ -97,7 +97,8 @@
   const hideMeta = (t) => t.replace(META_LINE, "").replace(/\[\[[^\]\n]*$/, "").replace(/\n{3,}/g, "\n\n").trimEnd();
   function parseReplyMeta(raw) {
     const next = [];
-    for (const m of raw.matchAll(/\[\[next:\s*([^\]\n]+)\]\]/gi)) for (const q of m[1].split("|")) { const s = q.trim().replace(/^["']|["']$/g, ""); if (s && s.length <= 90 && !next.includes(s)) next.push(s); }
+    // Tolerates sloppy output such as "[[next: a, [[next: b, [[next: c" on one line
+    for (const m of raw.matchAll(/^[ \t]*\[\[next:(.*)$/gim)) for (const q of m[1].split(/\||\[\[next:|\]\]/i)) { const s = q.trim().replace(/[,;]+$/, "").trim().replace(/^["']|["']$/g, ""); if (s && s.length <= 90 && !next.includes(s)) next.push(s); }
     const rm = raw.match(/\[\[remember:\s*([^\]\n]+)\]\]/i);
     const remember = rm ? rm[1].trim().replace(/^["']|["']$/g, "").slice(0, 160) : null;
     return { text: hideMeta(raw).trim(), next: next.slice(0, 3), remember };
