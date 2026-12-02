@@ -106,6 +106,15 @@ Response: `{ "text": "…", "truncated": false }`. Uses one AI allowance, refund
 
 Only the agent definition is shared. Chats and documents never are.
 
+### Shared reports
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/report-share` | Body `{ "text", "goal", "mode": "task" \| "deep", "agent", "sources": [{ "url", "title" }] }`. No account needed. Returns `{ "code", "path" }` |
+| `GET /r/:code` | The report as a public, read-only page, rendered on the server with its sources |
+
+Only the finished report is published, never the rest of the chat. Text is escaped and only `http` and `https` links are kept. Example: [nexaagents.dev/r/v6rwnjh](https://nexaagents.dev/r/v6rwnjh)
+
 ## Account and waitlist
 
 | Endpoint | Purpose |

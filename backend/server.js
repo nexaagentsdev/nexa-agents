@@ -15,6 +15,7 @@ import { streamGemini, geminiModels } from "./gemini.js";
 import { webSearch, sourcesBlock, searchEnabled } from "./search.js";
 import crypto from "node:crypto";
 import { runTask } from "./tasks.js";
+import { cleanReport, reportPage } from "./report-page.js";
 import { agentChat } from "./chat-agent.js";
 import { imagesEnabled, generateImage, storeImage } from "./images.js";
 import { marketEnabled, looksFinancial, findSymbols, snapshot, marketBlock, cardData } from "./market.js";
@@ -437,6 +438,37 @@ async function handleCreateShare(req, res) {
     sendJson(res, 503, { error: "Could not create a short link right now." });
   }
 }
+// Shared reports: anyone can publish a finished task or deep research report as a read-only page.
+async function handleShareReport(req, res) {
+  const ip = clientIp(req);
+  if (rateLimited("rshare:" + ip, 6)) return sendJson(res, 429, { error: "Too many share links. Try again in a minute." });
+  if (!cloudEnabled()) return sendJson(res, 503, { error: "Sharing needs the cloud database." });
+  const body = await readJson(req, 160 * 1024);
+  const report = cleanReport(body);
+  if (!report) return sendJson(res, 400, { error: "That report could not be shared." });
+  const token = bearerToken(req);
+  const userId = token ? await userFromToken(token) : null;
+  try {
+    const code = await createShare(report, userId);
+    console.log("[report] shared a", report.mode, "report");
+    sendJson(res, 200, { code, path: `/r/${code}` });
+  } catch (err) {
+    console.error("[report]", err.message);
+    sendJson(res, 503, { error: "Could not create a link right now." });
+  }
+}
+async function serveReport(req, res, code) {
+  let page = null;
+  if (cloudEnabled()) {
+    try { const r = await getShare(code); if (r && r.type === "report") page = reportPage(r, code); }
+    catch (err) { console.error("[report]", err.message); }
+  }
+  if (!page) return serveStatic(req, res); // falls through to the friendly 404 page
+  res.setHeader("Content-Security-Policy", pageCsp(page));
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+  res.end(req.method === "HEAD" ? undefined : page);
+}
 async function handleDeleteAccount(req, res) {
   const ip = clientIp(req);
   if (rateLimited("del:" + ip, 5)) return sendJson(res, 429, { error: "Too many attempts. Try again later." });
@@ -458,7 +490,7 @@ async function handleGetShare(res, code) {
   if (!cloudEnabled()) return sendJson(res, 503, { error: "Cloud database is not configured." });
   try {
     const agent = await getShare(code);
-    return agent ? sendJson(res, 200, { agent }) : sendJson(res, 404, { error: "This share link does not exist." });
+    return agent && agent.type !== "report" ? sendJson(res, 200, { agent }) : sendJson(res, 404, { error: "This share link does not exist." });
   } catch (err) {
     console.error("[share]", err.message);
     return sendJson(res, 503, { error: "Could not load this agent right now." });
@@ -519,11 +551,15 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/api/extract" && req.method === "POST") return await handleExtract(req, res);
     if (pathname === "/api/waitlist" && req.method === "POST") return await handleWaitlist(req, res);
     if (pathname === "/api/share" && req.method === "POST") return await handleCreateShare(req, res);
+    if (pathname === "/api/report-share" && req.method === "POST") return await handleShareReport(req, res);
     if (pathname === "/api/account/delete" && req.method === "POST") return await handleDeleteAccount(req, res);
     if (pathname.startsWith("/api/share/") && req.method === "GET") return await handleGetShare(res, pathname.slice("/api/share/".length));
     // Short share link: /a/<code> opens Studio, which loads the agent and asks before adding it.
     const short = pathname.match(/^\/a\/([a-z2-9]{7})\/?$/);
     if (short && req.method === "GET") { res.writeHead(302, { Location: `/agents.html?import=${short[1]}` }); return res.end(); }
+    // Shared report: /r/<code>, rendered on the server
+    const rep = pathname.match(/^\/r\/([a-z2-9]{7})\/?$/);
+    if (rep && (req.method === "GET" || req.method === "HEAD")) return await serveReport(req, res, rep[1]);
     if (pathname.startsWith("/api/")) return sendJson(res, 404, { error: "Not found" });
     if (req.method === "GET" || req.method === "HEAD") return await serveStatic(req, res);
     sendJson(res, 405, { error: "Method not allowed" });

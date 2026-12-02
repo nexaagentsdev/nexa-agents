@@ -141,6 +141,29 @@
     catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch {} ta.remove(); }
     toast("Copied to clipboard");
   }
+  // Publishes a finished report as a read-only page at /r/<code> and hands the link to the user.
+  async function shareReport(m, btn) {
+    const handOver = async (url) => {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: reportTitle(m.text), url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+      await copy(url); toast("Link copied. Anyone with it can read this report");
+    };
+    if (m.shared) return handOver(location.origin + "/r/" + m.shared);
+    if (btn.disabled) return;
+    btn.disabled = true; const label = btn.querySelector("span"); if (label) label.textContent = "Sharing";
+    try {
+      const token = await Cloud.token();
+      const r = await fetch("/api/report-share", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ text: hideMeta(m.text), goal: (m.task && m.task.goal) || "", mode: (m.task && m.task.mode) || "task", agent: AGENTS[state.agent].name, sources: (m.task && m.task.sources) || [] }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.code) throw new Error(j.error || "Could not share this report right now.");
+      m.shared = j.code; save();
+      if (label) label.textContent = "Copy link";
+      await handOver(location.origin + "/r/" + j.code);
+    } catch (e) {
+      if (label) label.textContent = "Share";
+      toast(e.message || "Could not share this report right now.");
+    } finally { btn.disabled = false; }
+  }
   function download(name, text) {
     const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: name });
@@ -217,7 +240,7 @@
         <button class="act" data-act="listen" aria-label="Read this reply aloud">${icon("volume")}<span>Listen</span></button>
         <button class="act" data-act="save">${icon("star")}<span>Save</span></button>
         <button class="act" data-act="image">${icon("image")}<span>Image</span></button>
-        ${m.task ? `<button class="act" data-act="pdf">${icon("download")}<span>PDF</span></button><button class="act" data-act="report">${icon("edit")}<span>Markdown</span></button>${tableRows(m.text).length ? `<button class="act" data-act="csv">${icon("grid")}<span>CSV</span></button>` : ""}` : ""}
+        ${m.task ? `<button class="act act-share" data-act="sharerep">${icon("share")}<span>${m.shared ? "Copy link" : "Share"}</span></button><button class="act" data-act="pdf">${icon("download")}<span>PDF</span></button><button class="act" data-act="report">${icon("edit")}<span>Markdown</span></button>${tableRows(m.text).length ? `<button class="act" data-act="csv">${icon("grid")}<span>CSV</span></button>` : ""}` : ""}
         ${isLast ? `<button class="act" data-act="regen">${icon("refresh")}<span>Regenerate</span></button>` : ""}
       </div>
       ${m.remember ? `<div class="mem-chip" data-mid="${m.id}"><span class="mc-ic">${icon("sparkle")}</span><span class="mc-t"><b>Remember this?</b> ${esc(m.remember)}</span><button class="mc-save" data-mem="save">Save</button><button class="mc-x" data-mem="skip" aria-label="Not now">${icon("x")}</button></div>` : ""}
@@ -438,6 +461,7 @@
     if (act.dataset.act === "save") saveItem(state.agent, m.text, m.chart);
     if (act.dataset.act === "image") openCard(m, state.agent);
     if (act.dataset.act === "listen") speakMsg(m, state.agent);
+    if (act.dataset.act === "sharerep") shareReport(m, act);
     if (act.dataset.act === "pdf") printReport(m);
     if (act.dataset.act === "report") download(`nexa-report-${slug(reportTitle(m.text))}.md`, reportMarkdown(m));
     if (act.dataset.act === "csv") downloadCsv(`nexa-table-${slug(reportTitle(m.text))}.csv`, m.text);

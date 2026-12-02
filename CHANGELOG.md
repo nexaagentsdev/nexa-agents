@@ -1,5 +1,11 @@
 # Changelog
 
+## Shareable reports
+
+- Every finished task and deep research report has a **Share** button that publishes it as a clean, read-only page at `/r/<code>`, with its sources and a preview card for X and chat apps
+- No account needed to share; only the report is published, never the rest of the chat
+- Every agent works without an account; the Agent Console menu on phones responds to every tap
+
 ## Live on nexaagents.dev
 
 - Production on Railway with Cloudflare DNS and HTTPS, accounts on Supabase

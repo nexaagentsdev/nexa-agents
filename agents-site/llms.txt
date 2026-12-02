@@ -10,6 +10,7 @@
 - Live market data: US stock quotes and recent company news from Finnhub, shown as a card in the reply. Agents never give buy or sell signals.
 - File reading: attach a PDF or image, or give a custom agent your own documents and it answers from them.
 - Image generation: Nova can draw concept images.
+- Shareable reports: any finished task or deep research report can be published as a public read-only page with its sources. Example: https://nexaagents.dev/r/v6rwnjh
 - Health check: GET https://nexaagents.dev/api/health returns which services are connected.
 
 ## Try every feature from the command line (no account, no key)
