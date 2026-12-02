@@ -1,0 +1,26 @@
+# Nexa
+
+> Nexa is a web app with six specialist AI agents (Scout, Quill, Atlas, Sage, Echo, Nova). It runs in the browser at https://nexaagents.dev and anyone can use it without an account.
+
+## What works today, and how to check it
+
+- Live chat with every agent, no sign in: open https://nexaagents.dev/agents.html and send a message. Replies stream from a real model (Google Gemini) through POST /api/chat.
+- Sourced research: Scout runs a live web search and reads the pages, then lists the source links under its answer.
+- Task and Deep modes: hand over a goal and the agent plans, searches, reads several sources, does exact math and writes a report with citations. Every step is shown as it runs.
+- Live market data: US stock quotes and recent company news from Finnhub, shown as a card in the reply. Agents never give buy or sell signals.
+- File reading: attach a PDF or image, or give a custom agent your own documents and it answers from them.
+- Image generation: Nova can draw concept images.
+- Health check: GET https://nexaagents.dev/api/health returns which services are connected.
+
+## What it does not do
+
+- Agents do not send, post, buy or schedule anything on your behalf. They write drafts, plans and reports for you to use.
+- There are no background or always running jobs. Work happens while you have the page open.
+
+## Links
+
+- Source code: https://github.com/nexaagentsdev/nexa-agents
+- Docs: https://github.com/nexaagentsdev/nexa-agents/tree/main/docs
+- X: https://x.com/nexaagentsdev
+- Privacy: https://nexaagents.dev/privacy.html
+- Terms: https://nexaagents.dev/terms.html
