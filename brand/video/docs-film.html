@@ -1,0 +1,273 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// "Your rules. Kept." A short product film about knowledge agents, with an original score.
+const W = 1920, H = 1080, FPS = 30, TOTAL = 21, SR = 48000;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const INK = "#f4f1ea", SOFT = "rgba(225,232,236,0.7)", MINT = "#3ee6a8", AMBER = "#f2b45a";
+const SERIF = "'Instrument Serif', Georgia, serif", SANS = "Inter, Arial, sans-serif";
+const clamp01 = (t) => Math.min(1, Math.max(0, t));
+const ease = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+const easeIO = (t) => { t = clamp01(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const back = (t) => { t = clamp01(t); const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const fadeIO = (t, a, b, f = 0.6) => ease((t - a) / f) * (1 - ease((t - (b - f)) / f));
+const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("load " + src)); i.src = src; });
+function rr(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
+
+// ---------- timeline ----------
+const RULE = "Max risk per trade: 1% of account";
+const LIGHT_T = 5.2;                       // the rule lights up
+const ASK = "Can I risk three percent of my account on this EUR/USD trade?";
+const ASK_T0 = 8.0, ASK_DT = 0.034;        // typing
+const ANSWER_T = 10.7;                     // the real answer rises in
+const BEAM_T0 = 11.9, BEAM_T1 = 13.3;      // light travels from the rule to the citation
+const END_T = 15.8;
+
+const IMG = {};
+async function loadAll() {
+  IMG.answer = await load("../screens/knowledge.jpg");
+  const knot = await load("../nexa-chrome-knot.png");
+  const kc = document.createElement("canvas"); kc.width = kc.height = 1000; const kx = kc.getContext("2d"); kx.drawImage(knot, 0, 0);
+  kx.globalCompositeOperation = "destination-in"; const rg = kx.createRadialGradient(500, 500, 250, 500, 500, 490); rg.addColorStop(0, "#000"); rg.addColorStop(1, "rgba(0,0,0,0)"); kx.fillStyle = rg; kx.fillRect(0, 0, 1000, 1000);
+  IMG.knot = kc;
+  const curtain = (seed, n, cols) => { const c = document.createElement("canvas"); c.width = 1600; c.height = 900; const x = c.getContext("2d"); let r = seed; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    x.filter = "blur(26px)"; x.globalCompositeOperation = "lighter";
+    for (let i = 0; i < n; i++) { const cx = rnd() * 1600, w = 18 + rnd() * 70, top = 60 + rnd() * 280, len = 300 + rnd() * 420, al = 0.08 + rnd() * 0.2, col = cols[Math.floor(rnd() * cols.length)];
+      const g = x.createLinearGradient(0, top, 0, top + len); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.4, `rgba(${col},${al})`); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(cx, top, w, len); }
+    return c; };
+  IMG.a1 = curtain(5, 90, ["46,214,150", "46,214,150", "80,230,200"]); IMG.a2 = curtain(31, 60, ["124,108,240", "46,214,150", "242,180,90"]);
+  const g = document.createElement("canvas"); g.width = g.height = 256; const gx = g.getContext("2d"); const id = gx.createImageData(256, 256);
+  for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 12; } gx.putImageData(id, 0, 0); IMG.grain = g;
+}
+
+// ---------- helpers ----------
+function stage(t, glow) {
+  ctx.fillStyle = "#03070a"; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = 0.8 * glow; ctx.drawImage(IMG.a1, -300 + Math.sin(t * 0.18) * 200, -40 + Math.sin(t * 0.21) * 30, W + 600, H + 200);
+  ctx.globalAlpha = 0.55 * glow; ctx.drawImage(IMG.a2, -500 + Math.cos(t * 0.12) * 300, 20, W + 900, H + 100);
+  ctx.restore();
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, W * 0.62); v.addColorStop(0, "rgba(3,7,10,0.45)"); v.addColorStop(1, "rgba(3,7,10,0.75)"); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+function serif(str, x, y, { size = 90, italic = false, color = INK, alpha = 1, align = "center", blur = 0 } = {}) {
+  if (alpha <= 0.002) return;
+  ctx.save(); ctx.globalAlpha *= alpha; if (blur > 0.3) ctx.filter = `blur(${blur}px)`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.font = `${italic ? "italic " : ""}400 ${size}px ${SERIF}`; ctx.fillText(str, x, y); ctx.restore();
+}
+function sans(str, x, y, { size = 26, weight = 500, color = SOFT, alpha = 1, align = "center", track = 0 } = {}) {
+  if (alpha <= 0.002) return;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.font = `${weight} ${size}px ${SANS}`; if (track) ctx.letterSpacing = track + "px"; ctx.fillText(str, x, y); ctx.restore();
+}
+const reveal = (str, x, y, t, t0, t1, o = {}) => serif(str, x, y + (1 - ease((t - t0) / 1.1)) * 16, { ...o, alpha: fadeIO(t, t0, t1, o.f ?? 0.8), blur: (1 - ease((t - t0) / 1)) * 12 });
+function glowDot(x, y, r, a) { if (a <= 0) return; ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(210,255,238,1)"); g.addColorStop(0.35, "rgba(62,230,168,0.7)"); g.addColorStop(1, "rgba(62,230,168,0)"); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.restore(); }
+
+// The PDF card. Returns the screen point at the right end of the highlighted rule.
+const PW = 560, PH = 720;
+function pdf(t, cx, cy, sc, rot, alpha) {
+  if (alpha <= 0) return null;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(sc, sc);
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 70; ctx.shadowOffsetY = 30; rr(ctx, -PW / 2, -PH / 2, PW, PH, 24); ctx.fillStyle = "#10151a"; ctx.fill();
+  ctx.shadowColor = "rgba(242,180,90,0.32)"; ctx.shadowBlur = 90; ctx.shadowOffsetY = 0; ctx.fill(); ctx.restore();
+  ctx.strokeStyle = "rgba(242,180,90,0.55)"; ctx.lineWidth = 2; rr(ctx, -PW / 2, -PH / 2, PW, PH, 24); ctx.stroke();
+  ctx.fillStyle = "rgba(242,180,90,0.16)"; rr(ctx, -PW / 2 + 36, -PH / 2 + 36, 86, 40, 10); ctx.fill();
+  ctx.fillStyle = AMBER; ctx.font = `800 21px ${SANS}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("PDF", -PW / 2 + 79, -PH / 2 + 57);
+  ctx.textAlign = "left"; ctx.fillStyle = "#eef3f6"; ctx.font = `700 27px ${SANS}`; ctx.fillText("trading-plan.pdf", -PW / 2 + 140, -PH / 2 + 57);
+  ctx.fillStyle = "rgba(233,238,243,0.88)"; ctx.font = `800 34px ${SANS}`; ctx.fillText("My trading rules", -PW / 2 + 36, -PH / 2 + 135);
+  const rows = [0.86, 0.72, 0.8, "rule", 0.66, 0.78, 0.58, 0.84, 0.7]; let y = -PH / 2 + 205, end = null;
+  rows.forEach((r, i) => {
+    const a = ease((t - (3.5 + i * 0.12)) / 0.5); if (a <= 0) { y += r === "rule" ? 84 : 46; return; }
+    if (r === "rule") {
+      const lit = ease((t - LIGHT_T) / 0.5);
+      ctx.save(); ctx.globalAlpha *= a;
+      ctx.fillStyle = `rgba(62,230,168,${0.04 + 0.16 * lit})`; rr(ctx, -PW / 2 + 22, y - 30, PW - 44, 60, 12); ctx.fill();
+      ctx.strokeStyle = `rgba(62,230,168,${0.15 + 0.8 * lit})`; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = lit > 0.05 ? `rgba(201,251,230,${0.55 + 0.45 * lit})` : "rgba(233,238,243,0.55)"; ctx.font = `700 26px ${SANS}`; ctx.fillText(RULE, -PW / 2 + 42, y + 1);
+      ctx.restore();
+      end = { x: PW / 2 - 22, y }; y += 84; return;
+    }
+    ctx.fillStyle = `rgba(233,238,243,${0.13 * a})`; rr(ctx, -PW / 2 + 36, y - 7, (PW - 72) * r * a, 14, 7); ctx.fill(); y += 46;
+  });
+  ctx.restore();
+  if (!end) return null;
+  const c = Math.cos(rot), s = Math.sin(rot), ex = end.x * sc, ey = end.y * sc;
+  return { x: cx + ex * c - ey * s, y: cy + ex * s + ey * c };
+}
+// The real answer (from the product), cropped below the question bubble
+const CROP = [575, 150, 790, 300], AW = 860, AH = Math.round(AW * CROP[3] / CROP[2]), AX = 1000, AY = 520;
+const CHIP = { x: AX + (835 - CROP[0]) * AW / CROP[2], y: AY + (432 - CROP[1]) * AW / CROP[2] };
+function answer(t, alpha, rise) {
+  if (alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(0, rise);
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.8)"; ctx.shadowBlur = 80; ctx.shadowOffsetY = 34; rr(ctx, AX, AY, AW, AH, 22); ctx.fillStyle = "#0b0f14"; ctx.fill();
+  ctx.shadowColor = "rgba(62,230,168,0.35)"; ctx.shadowBlur = 100; ctx.shadowOffsetY = 0; ctx.fill(); ctx.restore();
+  ctx.save(); rr(ctx, AX, AY, AW, AH, 22); ctx.clip(); ctx.drawImage(IMG.answer, CROP[0], CROP[1], CROP[2], CROP[3], AX, AY, AW, AH); ctx.restore();
+  ctx.strokeStyle = "rgba(62,230,168,0.45)"; ctx.lineWidth = 2; rr(ctx, AX + 1, AY + 1, AW - 2, AH - 2, 22); ctx.stroke();
+  ctx.restore();
+}
+function bubble(t, alpha) {
+  if (alpha <= 0) return;
+  const n = Math.max(0, Math.min(ASK.length, Math.floor((t - ASK_T0) / ASK_DT) + 1)), str = t < ASK_T0 ? "" : ASK.slice(0, n);
+  ctx.save(); ctx.globalAlpha = alpha; ctx.font = `500 25px ${SANS}`;
+  const full = ctx.measureText(ASK).width, w = full + 56, h = 64, x = AX + AW - w, y = AY - 96;
+  rr(ctx, x, y, w, h, 32); ctx.fillStyle = "#1c8f69"; ctx.fill();
+  ctx.fillStyle = "#f2fffa"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(str, x + 28, y + h / 2 + 1);
+  if (n < ASK.length && t >= ASK_T0) { const cw = ctx.measureText(str).width; ctx.fillStyle = "#f2fffa"; ctx.fillRect(x + 30 + cw, y + 18, 2, 28); }
+  ctx.restore();
+}
+function beam(from, to, p, alpha) {
+  if (!from || p <= 0) return;
+  const P = (u) => { const c1 = { x: from.x + 220, y: from.y + 330 }, c2 = { x: to.x - 260, y: to.y + 170 }, a = 1 - u; return { x: a * a * a * from.x + 3 * a * a * u * c1.x + 3 * a * u * u * c2.x + u * u * u * to.x, y: a * a * a * from.y + 3 * a * a * u * c1.y + 3 * a * u * u * c2.y + u * u * u * to.y }; };
+  ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+  for (const [wd, al, bl] of [[22, 0.35, 12], [4, 0.95, 0]]) {
+    ctx.filter = bl ? `blur(${bl}px)` : "none"; ctx.strokeStyle = `rgba(62,230,168,${al})`; ctx.lineWidth = wd; ctx.beginPath();
+    for (let i = 0; i <= 60; i++) { const q = P((i / 60) * p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); } ctx.stroke();
+  }
+  ctx.filter = "none"; ctx.restore();
+  const head = P(p); glowDot(head.x, head.y, 46, alpha * (p < 1 ? 1 : 0.6));
+}
+
+// ---------- scenes ----------
+function draw(t) {
+  ctx.filter = "none";
+  if (t < END_T) {
+    stage(t, 0.35 + 0.55 * ease((t - 2) / 4));
+    // opening line
+    reveal("You wrote the rules.", W / 2, H / 2, t, 0.6, 3.4, { size: 104 });
+    // the document arrives in the centre, then steps aside for the conversation
+    const inA = ease((t - 3.0) / 0.9) * (1 - ease((t - (END_T - 0.5)) / 0.5));
+    const mv = easeIO((t - 7.0) / 1.1);
+    const cx = 960 - 400 * mv, cy = 560 + 70 * (1 - ease((t - 3.0) / 1.1)) + 20 * mv, sc = (0.86 + 0.14 * ease((t - 3.0) / 1.1)) * (1 - 0.14 * mv), rot = -0.11 + 0.05 * ease((t - 3.0) / 1.4);
+    const rulePt = pdf(t, cx, cy, sc, rot, inA);
+    if (t > LIGHT_T && rulePt) glowDot(rulePt.x, rulePt.y, 70, 0.9 * (1 - ease((t - LIGHT_T) / 1.2)) * inA);
+    sans("YOUR DOCUMENT", cx, 150, { size: 18, weight: 700, color: "rgba(242,180,90,0.75)", alpha: fadeIO(t, 3.6, 7.3, 0.5), track: 8 });
+    // the question, then the real answer
+    const conv = 1 - ease((t - (END_T - 0.5)) / 0.5);
+    bubble(t, ease((t - 7.7) / 0.4) * conv);
+    const ra = ease((t - ANSWER_T) / 0.7);
+    answer(t, ra * conv, 50 * (1 - ra));
+    // light from the rule to the citation
+    beam(rulePt, CHIP, easeIO((t - BEAM_T0) / (BEAM_T1 - BEAM_T0)), conv);
+    if (t > BEAM_T1) glowDot(CHIP.x, CHIP.y, 80, (0.4 + 0.6 * (1 - ease((t - BEAM_T1) / 1))) * conv);
+    // caption
+    sans("NEXA  KNOWLEDGE AGENTS", 170, 150, { size: 18, weight: 700, color: MINT, alpha: fadeIO(t, 13.4, END_T, 0.5), track: 8, align: "left" });
+    serif("It answers from your file,", 168, 935, { size: 54, align: "left", alpha: fadeIO(t, 13.5, END_T, 0.6) });
+    serif("and shows which one.", 168, 995, { size: 54, italic: true, color: "#9df5d2", align: "left", alpha: fadeIO(t, 13.9, END_T, 0.6) });
+  } else {
+    const k = t - END_T; stage(t, 0.75);
+    const s = 300 + 20 * ease(k / 5), a = ease(k / 1);
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 330); ctx.rotate(0.1 * (1 - ease(k / 2)) + Math.sin(t * 0.5) * 0.02);
+    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a * 0.25; const g = ctx.createRadialGradient(0, 0, 0, 0, 0, s); g.addColorStop(0, "rgba(255,255,255,0.8)"); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(-s, -s, s * 2, s * 2);
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = a; ctx.drawImage(IMG.knot, -s / 2, -s / 2, s, s); ctx.restore();
+    reveal("Your rules.", W / 2, 600, t, END_T + 0.4, 30, { size: 120 });
+    reveal("Kept.", W / 2, 715, t, END_T + 1.0, 30, { size: 132, italic: true, color: "#9df5d2" });
+    sans("Knowledge agents in Nexa", W / 2, 820, { size: 28, weight: 500, alpha: ease((k - 1.8) / 0.8) });
+    sans("nexaagents.dev", W / 2, 880, { size: 30, weight: 700, color: INK, alpha: ease((k - 2.3) / 0.8), track: 2 });
+    const end = clamp01((t - (TOTAL - 0.8)) / 0.8); if (end > 0) { ctx.fillStyle = `rgba(0,0,0,${end})`; ctx.fillRect(0, 0, W, H); }
+  }
+  // dissolve into the ending
+  const d = Math.abs(t - END_T); if (d < 0.3) { ctx.fillStyle = `rgba(0,0,0,${1 - d / 0.3})`; ctx.fillRect(0, 0, W, H); }
+  ctx.save(); ctx.globalCompositeOperation = "overlay"; ctx.translate(-Math.floor(Math.random() * 256), -Math.floor(Math.random() * 256)); ctx.fillStyle = ctx.createPattern(IMG.grain, "repeat"); ctx.fillRect(0, 0, W + 256, H + 256); ctx.restore();
+}
+
+// ---------- score ----------
+async function score() {
+  const ac = new OfflineAudioContext(2, SR * TOTAL, SR);
+  const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const noise = ac.createBuffer(1, SR * 2, SR); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const master = ac.createGain(); master.gain.value = 2.0;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 2.5; comp.attack.value = 0.02; comp.release.value = 0.4;
+  const lim = ac.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
+  master.connect(comp); comp.connect(lim); lim.connect(ac.destination);
+  const ir = ac.createBuffer(2, SR * 4, SR); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { lp = lp * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = lp * Math.pow(1 - i / d.length, 2.6); } }
+  const hall = ac.createConvolver(); hall.buffer = ir; const ho = ac.createGain(); ho.gain.value = 0.8; hall.connect(ho); ho.connect(master);
+  const send = (n, a) => { const g = ac.createGain(); g.gain.value = a; n.connect(g); g.connect(hall); };
+  const noiseSrc = (t, dur) => { const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; s.start(t, Math.random()); s.stop(t + dur); return s; };
+  function piano(t, m, vel = 0.2, pan = 0, len = 1) {
+    const f = N(m), out = ac.createGain(), p = ac.createStereoPanner(); out.gain.value = vel; p.pan.value = pan; out.connect(p); p.connect(master); send(p, 0.5);
+    const tone = ac.createBiquadFilter(); tone.type = "lowpass"; tone.frequency.setValueAtTime(Math.min(9000, f * 9), t); tone.frequency.exponentialRampToValueAtTime(Math.max(400, f * 2), t + 2.2 * len); tone.connect(out);
+    for (let n = 1; n <= 7; n++) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * n * Math.sqrt(1 + 0.0004 * n * n); const amp = 1 / Math.pow(n, 1.4), dec = Math.max(0.5, (3.8 - 0.42 * n) * (f < 260 ? 1.3 : 1)) * len;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(amp, t + 0.004); g.gain.exponentialRampToValueAtTime(amp * 0.35, t + 0.18); g.gain.exponentialRampToValueAtTime(0.0001, t + dec); o.connect(g); g.connect(tone); o.start(t); o.stop(t + dec + 0.05); }
+  }
+  function pad(t0, t1, ms, g = 0.014, cut = 1400) {
+    const f = ac.createBiquadFilter(), a = ac.createGain(); f.type = "lowpass"; f.frequency.value = cut; a.gain.setValueAtTime(0.0001, t0); a.gain.linearRampToValueAtTime(g, t0 + 1.0); a.gain.setValueAtTime(g, t1); a.gain.linearRampToValueAtTime(0.0001, t1 + 1.6);
+    f.connect(a); a.connect(master); send(a, 0.7);
+    const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 5; lg.gain.value = 6; lfo.connect(lg); lfo.start(t0); lfo.stop(t1 + 1.7);
+    for (const m of ms) for (const det of [-6, 0, 6]) { const o = ac.createOscillator(), p = ac.createStereoPanner(); o.type = "sawtooth"; o.frequency.value = N(m); o.detune.value = det; lg.connect(o.detune); p.pan.value = det / 10; o.connect(p); p.connect(f); o.start(t0); o.stop(t1 + 1.7); }
+  }
+  function pulse(t, g = 0.3) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.setValueAtTime(75, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.22); a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g, t + 0.008); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); o.connect(a); a.connect(master); o.start(t); o.stop(t + 0.65); }
+  function shaker(t, g = 0.025) { const n = noiseSrc(t, 0.1), f = ac.createBiquadFilter(), a = ac.createGain(); f.type = "highpass"; f.frequency.value = 7000; a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g, t + 0.015); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); n.connect(f); f.connect(a); a.connect(master); }
+  function ping(t, m, g = 0.06, pan = 0) { const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(master); send(p, 0.8); for (const [r, amp, d] of [[1, 1, 1.8], [2.76, 0.35, 0.9], [5.4, 0.12, 0.4]]) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = N(m) * r; a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g * amp, t + 0.003); a.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(a); a.connect(p); o.start(t); o.stop(t + d + 0.05); } }
+  function key(t, g = 0.022) { const n = noiseSrc(t, 0.03), f = ac.createBiquadFilter(), a = ac.createGain(); f.type = "bandpass"; f.frequency.value = 2600 + Math.random() * 800; f.Q.value = 2; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.025); n.connect(f); f.connect(a); a.connect(master); }
+  function air(tEnd, dur, g) { const t = tEnd - dur, n = noiseSrc(t, dur + 0.8), f = ac.createBiquadFilter(), a = ac.createGain(); f.type = "bandpass"; f.Q.value = 1; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(6000, tEnd); a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(g, tEnd); a.gain.exponentialRampToValueAtTime(0.0001, tEnd + 0.6); n.connect(f); f.connect(a); a.connect(master); send(a, 0.5); }
+  function boom(t, g = 0.45) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + 1.8); a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g, t + 0.02); a.gain.exponentialRampToValueAtTime(0.0001, t + 3.5); o.connect(a); a.connect(master); o.start(t); o.stop(t + 3.6); }
+
+  // D major colour: Bm, G, D, A, one chord every two and a half seconds (four beats at ninety six BPM)
+  const BAR = 2.5, CH = [{ r: 35, v: [54, 59, 62, 66], m: [71, 74, 78, 74] }, { r: 31, v: [55, 59, 62, 67], m: [71, 74, 79, 74] }, { r: 38, v: [54, 57, 62, 66], m: [69, 74, 78, 74] }, { r: 33, v: [52, 57, 61, 64], m: [69, 73, 76, 73] }];
+  // opening: a few piano notes under the first line
+  for (const [t, m, v] of [[0.6, 66, 0.18], [1.4, 71, 0.15], [2.2, 74, 0.14], [3.0, 78, 0.16]]) piano(t, m, v, (m - 72) / 20, 1.3);
+  piano(0.6, 47, 0.15, -0.2, 1.6);
+  for (let b = 1; b < 6; b++) {
+    const t0 = 0.5 + b * BAR, ch = CH[b % 4], step = b >= 3 ? 0.3125 : 0.625;
+    pad(t0, t0 + BAR, ch.v, 0.012 + 0.003 * b, 1100 + 250 * b);
+    piano(t0, ch.r + 12, 0.14, -0.25, 1.3);
+    for (let t = t0, i = 0; t < t0 + BAR - 0.01 && t < 15.6; t += step, i++) piano(t, ch.m[i % 4], (i % 2 ? 0.08 : 0.12), ((i % 4) - 1.5) / 4, 0.8);
+    if (b >= 3) for (let t = t0; t < Math.min(t0 + BAR, 15.6); t += 0.625) { pulse(t, 0.24); shaker(t + 0.3125); }
+  }
+  ping(LIGHT_T, 81, 0.07, -0.3);
+  for (let i = 0; i < ASK.length; i++) if (ASK[i] !== " ") key(ASK_T0 + i * ASK_DT);
+  air(ANSWER_T + 0.2, 0.9, 0.04);
+  // the beam: a rising shimmer that lands on the citation
+  for (let i = 0; i < 8; i++) ping(BEAM_T0 + i * (BEAM_T1 - BEAM_T0) / 8, [74, 76, 78, 81, 83, 86, 88, 90][i], 0.03 + i * 0.004, -0.6 + i * 0.17);
+  ping(BEAM_T1, 93, 0.08, 0.5); boom(BEAM_T1, 0.35);
+  // ending: home chord, then a soft tail
+  air(END_T, 1.4, 0.05); boom(END_T + 0.1, 0.5);
+  for (const m of [38, 50, 57, 62, 66, 69, 74]) piano(END_T + 0.1, m, 0.18, (m - 60) / 30, 2);
+  pad(END_T, TOTAL - 1.4, [50, 57, 62, 66, 69], 0.03, 2600); pad(END_T, TOTAL - 1.4, [26, 38], 0.022, 500);
+  for (const [t, m] of [[END_T + 1.4, 78], [END_T + 2.4, 81], [END_T + 3.4, 86]]) piano(t, m, 0.11, 0.2, 1.6);
+  master.gain.setValueAtTime(2.0, TOTAL - 1.6); master.gain.linearRampToValueAtTime(0.0001, TOTAL - 0.05);
+  return await ac.startRendering();
+}
+
+// ---------- render ----------
+window.status = "loading";
+(async () => {
+  try {
+    for (const f of [`400 96px ${SERIF}`, `italic 400 96px ${SERIF}`, "500 26px Inter", "700 26px Inter", "800 34px Inter"]) await document.fonts.load(f);
+    await loadAll();
+    draw(14.6); window.poster = cv.toDataURL("image/png");
+    const fm = location.hash.match(/frames=([0-9.,]+)/);
+    if (fm) { window.frames = fm[1].split(",").map(Number).map((t) => { draw(t); return cv.toDataURL("image/jpeg", 0.85); }); window.status = "frames"; return; }
+    window.status = "audio";
+    const audio = await score();
+    for (let c = 0; c < 2; c++) { const d = audio.getChannelData(c); for (let i = 0; i < d.length; i++) { const x = d[i], a = Math.abs(x); if (a > 0.75) d[i] = Math.sign(x) * (0.75 + 0.22 * Math.tanh((a - 0.75) / 0.22)); } }
+    { const L = audio.getChannelData(0), R = audio.getChannelData(1); let peak = 0; const rms = []; for (let s = 0; s < TOTAL; s += 3) { let acc = 0, n = 0; for (let i = s * SR; i < Math.min(L.length, (s + 3) * SR); i++) { const v = (L[i] + R[i]) / 2; acc += v * v; n++; peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i])); } rms.push(Math.round(20 * Math.log10(Math.sqrt(acc / n) + 1e-9))); } window.levels = { peak: Math.round(peak * 1000) / 1000, rms }; }
+    const aCfg = { codec: "mp4a.40.2", sampleRate: SR, numberOfChannels: 2, bitrate: 192000 };
+    if (!(await AudioEncoder.isConfigSupported(aCfg)).supported) throw new Error("no aac encoder");
+    window.audioCodec = "aac";
+    const vCfg = { codec: "avc1.640028", width: W, height: H, bitrate: 10_000_000, framerate: FPS, bitrateMode: "variable", latencyMode: "quality", avc: { format: "avc" } };
+    const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: "avc", width: W, height: H, frameRate: FPS }, audio: { codec: "aac", numberOfChannels: 2, sampleRate: SR }, fastStart: "in-memory", firstTimestampBehavior: "offset" });
+    let err = null;
+    const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => { err = String(e); } }); aenc.configure(aCfg);
+    const venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => { err = String(e); } }); venc.configure(vCfg);
+    const L = audio.getChannelData(0), R = audio.getChannelData(1); let aPos = 0;
+    const pushAudioUntil = (sec) => { const end = Math.min(L.length, Math.round(sec * SR)); while (aPos < end) { const n = Math.min(4800, L.length - aPos), buf = new Float32Array(n * 2); buf.set(L.subarray(aPos, aPos + n), 0); buf.set(R.subarray(aPos, aPos + n), n); const ad = new AudioData({ format: "f32-planar", sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(aPos / SR * 1e6), data: buf }); aenc.encode(ad); ad.close(); aPos += n; } };
+    const frames = TOTAL * FPS; window.status = "encoding";
+    for (let f = 0; f < frames; f++) {
+      draw(f / FPS);
+      const vf = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+      venc.encode(vf, { keyFrame: f % FPS === 0 }); vf.close(); pushAudioUntil((f + 1) / FPS);
+      if (venc.encodeQueueSize > 6) await new Promise((r) => venc.addEventListener("dequeue", r, { once: true }));
+      if (err) throw new Error(err); window.progress = f / frames;
+    }
+    pushAudioUntil(TOTAL + 1); await venc.flush(); await aenc.flush(); muxer.finalize();
+    window.out = new Uint8Array(muxer.target.buffer); window.status = "done";
+  } catch (e) { window.status = "error: " + (e && e.message || e); }
+})();
+window.chunk = (i, size) => { const a = window.out.subarray(i, i + size); let s = ""; for (let j = 0; j < a.length; j += 0x8000) s += String.fromCharCode.apply(null, a.subarray(j, j + 0x8000)); return btoa(s); };
+</script>
+</body></html>

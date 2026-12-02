@@ -169,3 +169,6 @@ body { background: var(--bg); }
 @media (hover: none) { .social a:hover { transform: none; color: #c9d4dc; background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.14); } }
 /* Logo sits close to the name */
 .brand { gap: 10px !important; }
+
+/* Mobile menu: solid panel so the page does not show through */
+@media (max-width: 820px), (pointer: coarse) { .sidebar { background: #06090d !important; box-shadow: 20px 0 60px rgba(0,0,0,.55); } }
