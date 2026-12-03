@@ -1,4 +1,4 @@
-// Announces $NEXA on Elysium: adds a token card with the contract address and a copy button to the landing hero,
+// Announces $NEXA on a chain (CHAIN env, default Robinhood): adds a token card with the contract address and a copy button to the landing hero,
 // and renders the X announcement image (1600x900, rendered at 2x).
 // Run: node apply-token.mjs <CA> [elysium link]
 import { spawn } from "node:child_process";
@@ -10,6 +10,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const site = path.resolve(here, "..", "agents-site");
 const CA = (process.argv[2] || "").trim();
 const IMAGE_ONLY = process.argv.includes("--image-only");
+const CHAIN = (process.env.CHAIN || "Robinhood").replace(/[^A-Za-z0-9 .-]/g, "").slice(0, 30);
 const LINK = ((process.argv[3] || "").startsWith("--") ? "" : (process.argv[3] || "")).trim();
 if (!/^[A-Za-z0-9]{20,90}$/.test(CA)) { console.error("CA looks wrong: letters and digits only, 20 to 90 characters"); process.exit(1); }
 if (LINK && !/^https:\/\/[^\s"'<>]+$/.test(LINK)) { console.error("link must start with https://"); process.exit(1); }
@@ -23,7 +24,7 @@ html = html.replace(/\s*<!-- token:start -->[\s\S]*?<!-- token:end -->/, "");
 const card = `
           <!-- token:start -->
           <div class="token-card">
-            <div class="token-top"><span class="token-live"><i></i>Live</span><b>$NEXA</b> is live on Elysium${LINK ? ` <a href="${esc(LINK)}" target="_blank" rel="noopener">View on Elysium</a>` : ""}</div>
+            <div class="token-top"><span class="token-live"><i></i>Live</span><b>$NEXA</b> is live on ${esc(CHAIN)}${LINK ? ` <a href="${esc(LINK)}" target="_blank" rel="noopener">View on ${esc(CHAIN)}</a>` : ""}</div>
             <div class="token-ca"><span>CA</span><code id="tokenCa">${esc(CA)}</code><button type="button" id="tokenCopy" aria-label="Copy contract address">Copy</button></div>
           </div>
           <script>(function(){var b=document.getElementById("tokenCopy"),c=document.getElementById("tokenCa");if(!b||!c)return;b.addEventListener("click",function(){var t=c.textContent.trim();var done=function(){b.textContent="Copied";b.classList.add("ok");setTimeout(function(){b.textContent="Copy";b.classList.remove("ok");},1600);};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){});}else{var r=document.createRange();r.selectNodeContents(c);var s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand("copy");done();}catch(e){}}});})();</script>
@@ -93,7 +94,7 @@ window.render = async () => {
   x.fillText("LIVE NOW", L + 76, 301); x.letterSpacing = "0px";
   x.fillStyle = "#f4f7f8"; x.font = "900 260px Inter"; x.letterSpacing = "-10px"; x.fillText("$NEXA", L - 8, 610); x.letterSpacing = "0px";
   x.font = "800 96px Inter"; x.letterSpacing = "-3px"; x.fillStyle = "#f4f7f8"; x.fillText("is live on ", L, 750);
-  const w1 = x.measureText("is live on ").width; x.fillStyle = "#3ee6a8"; x.fillText("Elysium.", L + w1, 750); x.letterSpacing = "0px";
+  const w1 = x.measureText("is live on ").width; x.fillStyle = "#3ee6a8"; x.fillText(${JSON.stringify(CHAIN)} + ".", L + w1, 750); x.letterSpacing = "0px";
   x.fillStyle = "rgba(205,216,224,0.78)"; x.font = "500 46px Inter";
   ["Backed by a product you can use today: AI agents that", "plan the work, read the sources and deliver finished reports."].forEach((t, i) => x.fillText(t, L, 860 + i * 66));
   // contract address box
