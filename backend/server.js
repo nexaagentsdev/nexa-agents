@@ -18,7 +18,7 @@ import { runTask } from "./tasks.js";
 import { cleanReport, reportPage } from "./report-page.js";
 import { agentChat } from "./chat-agent.js";
 import { imagesEnabled, generateImage, storeImage } from "./images.js";
-import { marketEnabled, looksFinancial, findSymbols, snapshot, marketBlock, cardData } from "./market.js";
+import { marketEnabled, looksFinancial, findSymbols, snapshot, marketBlock, cardData, earnings, earningsBlock } from "./market.js";
 import { cloudEnabled, publicConfig, addToWaitlist, createShare, getShare, userFromToken, useQuota, refundQuota, deleteUser, bumpStat, readStats } from "./supabase.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -186,6 +186,11 @@ async function handleChat(req, res) {
     if (snaps.length) {
       system += marketBlock(snaps);
       res.setHeader("X-Market", Buffer.from(JSON.stringify(snaps.map(cardData))).toString("base64"));
+    }
+    // Questions about results or earnings also get the last four quarters and the next report date.
+    if (symbols.length && /\b(earnings?|eps|results?|quarter(ly)?|report(s|ed|ing)?|beat|miss(ed)?|guidance|laporan keuangan|kuartal)\b/i.test(last)) {
+      const earn = (await Promise.all(symbols.slice(0, 2).map((x) => earnings(x).catch(() => null)))).filter(Boolean);
+      if (earn.length) { system += earningsBlock(earn); res.setHeader("X-Earnings", Buffer.from(JSON.stringify(earn)).toString("base64")); }
     }
   }
 
@@ -517,6 +522,19 @@ async function handleBrief(req, res) {
   } finally { if (!res.writableEnded) res.end(); }
 }
 
+// ---------- earnings calendar for the watchlist ----------
+async function handleEarnings(req, res) {
+  const ip = clientIp(req);
+  if (rateLimited("earn:" + ip, 10)) return sendJson(res, 429, { error: "Too many requests. Try again in a minute." });
+  if (!marketEnabled()) return sendJson(res, 503, { error: "Market data is not available right now." });
+  const q = new URL(req.url, "http://x").searchParams.get("symbols") || "";
+  const symbols = [...new Set(q.split(",").map((x) => x.trim().toUpperCase()).filter((x) => TICKER.test(x)))].slice(0, 8);
+  if (!symbols.length) return sendJson(res, 400, { error: "Add at least one ticker." });
+  const list = (await Promise.all(symbols.map((x) => earnings(x).catch(() => null)))).filter(Boolean);
+  res.setHeader("Cache-Control", "private, max-age=600");
+  sendJson(res, 200, { earnings: list });
+}
+
 // ---------- public usage stats ----------
 let statsCache = { at: 0, body: null };
 async function handleStats(res) {
@@ -611,6 +629,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/api/report-share" && req.method === "POST") return await handleShareReport(req, res);
     if (pathname === "/api/brief" && req.method === "POST") return await handleBrief(req, res);
     if (pathname === "/api/stats" && req.method === "GET") return await handleStats(res);
+    if (pathname === "/api/earnings" && req.method === "GET") return await handleEarnings(req, res);
     if (pathname === "/api/account/delete" && req.method === "POST") return await handleDeleteAccount(req, res);
     if (pathname.startsWith("/api/share/") && req.method === "GET") return await handleGetShare(res, pathname.slice("/api/share/".length));
     // Short share link: /a/<code> opens Studio, which loads the agent and asks before adding it.

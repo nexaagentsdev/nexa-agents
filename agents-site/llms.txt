@@ -13,6 +13,7 @@
 - Watchlist briefs: add US tickers in the Studio workspace and tap Brief me for live prices and the latest headlines on each, summed up by Scout. Information only, never buy or sell calls.
 - Track a topic: save any report question and refresh it later; the new report starts with what changed since last time.
 - Compare stocks: ask about two tickers (for example NVDA vs AMD) for a live side by side table from Finnhub.
+- Earnings radar: ask about a company's earnings for the last four quarters (actual vs estimate, beat or miss) and the next report date; the Watchlist tab lists upcoming earnings for every ticker you follow.
 - Shareable reports: any finished task or deep research report can be published as a public read-only page with its sources. Example: https://nexaagents.dev/r/v6rwnjh
 - Health check: GET https://nexaagents.dev/api/health returns which services are connected.
 

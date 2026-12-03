@@ -1,5 +1,12 @@
 # Changelog
 
+## Earnings radar
+
+- Ask about a company's earnings or results and the reply opens with an **Earnings** card from Finnhub: the last four quarters, EPS actual against the estimate, beat or miss with the surprise, and the next report date with its EPS estimate
+- The **Watchlist** tab lists **Upcoming earnings** for every ticker you follow, sorted by date, with before the open or after the close
+- Agents lead with the most recent reported quarter and trust the company data over older web results
+- New endpoint: `GET /api/earnings?symbols=NVDA,AAPL`
+
 ## Track a topic and compare stocks
 
 - **Track a topic**: tap Track under any task or deep research report. It lives in the new Topics tab, and Refresh researches the question again from fresh sources, starting with **What changed since last time**
