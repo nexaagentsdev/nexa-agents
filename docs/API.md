@@ -86,7 +86,7 @@ Runs an autonomous task or deep research and streams newline-delimited JSON.
 | `error` | `error`: `blocked`, `bad_key` or `unavailable` |
 | `ping` | keep-alive |
 
-Tracked topics send two optional fields with `POST /api/task`: `previous` (the earlier report, up to six thousand characters) and `previousAt` (its date). The new report then starts with what changed since that report.
+Tracked topics send two optional fields with `POST /api/task`: `previous` (the earlier report, up to six thousand characters) and `previousAt` (its date). The new report then starts with how it differs from that report.
 
 ## `GET /api/earnings?symbols=NVDA,AAPL`
 

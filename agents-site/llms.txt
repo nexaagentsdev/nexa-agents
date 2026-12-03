@@ -11,7 +11,7 @@
 - File reading: attach a PDF or image, or give a custom agent your own documents and it answers from them.
 - Image generation: Nova can draw concept images.
 - Watchlist briefs: add US tickers in the Studio workspace and tap Brief me for live prices and the latest headlines on each, summed up by Scout. Information only, never buy or sell calls.
-- Track a topic: save any report question and refresh it later; the new report starts with what changed since last time.
+- Track a topic: save any report question and refresh it later; the new report starts with how it differs from the previous one. Differences can come from new sources as well as real changes.
 - Compare stocks: ask about two tickers (for example NVDA vs AMD) for a live side by side table from Finnhub.
 - Earnings radar: ask about a company's earnings for the last four quarters (actual vs estimate, beat or miss) and the next report date; the Watchlist tab lists upcoming earnings for every ticker you follow.
 - Shareable reports: any finished task or deep research report can be published as a public read-only page with its sources. Example: https://nexaagents.dev/r/v6rwnjh
@@ -20,7 +20,7 @@
 ## Verified examples (real outputs, not mockups)
 
 - Proof page with live service status: https://nexaagents.dev/proof.html
-- Deep research report (dozens of sources read): https://nexaagents.dev/r/gu52v2c
+- Deep research report (40 source links listed): https://nexaagents.dev/r/gu52v2c
 - Task report (pricing comparison, five sources): https://nexaagents.dev/r/v6rwnjh
 - Image made by Nova: https://nexaagents.dev/examples/nova-paper-plane.jpg
 - Sample PDF and what the file reader returns: https://nexaagents.dev/examples/trading-plan.pdf and https://nexaagents.dev/examples/trading-plan.extracted.json

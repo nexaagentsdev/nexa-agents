@@ -10,7 +10,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const site = path.resolve(here, "..", "agents-site");
 const CA = (process.argv[2] || "").trim();
 const IMAGE_ONLY = process.argv.includes("--image-only");
-const CHAIN = (process.env.CHAIN || "Robinhood").replace(/[^A-Za-z0-9 .-]/g, "").slice(0, 30);
+const CHAIN = (process.env.CHAIN || "Robinhood Chain").replace(/[^A-Za-z0-9 .-]/g, "").slice(0, 30);
 const LINK = ((process.argv[3] || "").startsWith("--") ? "" : (process.argv[3] || "")).trim();
 if (!/^[A-Za-z0-9]{20,90}$/.test(CA)) { console.error("CA looks wrong: letters and digits only, 20 to 90 characters"); process.exit(1); }
 if (LINK && !/^https:\/\/[^\s"'<>]+$/.test(LINK)) { console.error("link must start with https://"); process.exit(1); }
