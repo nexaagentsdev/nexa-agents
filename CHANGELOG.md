@@ -1,5 +1,10 @@
 # Changelog
 
+## Robinhood Chain
+
+- Ask Scout or Sage about Robinhood Chain: network status, a transaction by hash, or a token contract, read live over RPC and shown as a card
+- Read only: no wallet connection, no transactions, no price or advice. Not affiliated with Robinhood
+
 ## Earnings radar
 
 - Ask about a company's earnings or results and the reply opens with an **Earnings** card from Finnhub: the last four quarters, EPS actual against the estimate, beat or miss with the surprise, and the next report date with its EPS estimate

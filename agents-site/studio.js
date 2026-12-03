@@ -234,7 +234,7 @@
     return `<div class="msg bot" data-id="${m.id}">${avatar(a)}<div class="body">
       <div class="who">${esc(a.name)}<span>· ${when(m.ts)}${m.ai ? ` · ${icon("sparkle")} ${esc(m.ai)}` : ""}</span></div>
       ${m.task ? taskSumHtml(m) : m.steps && m.steps.length ? stepsHtml(m.steps) : ""}
-      ${m.market ? (m.brief ? briefRowsHtml(m.market) : marketCardsHtml(m.market)) : ""}${m.earnings ? earningsHtml(m.earnings) : ""}${m.images ? genImgHtml(m.images) : ""}<div class="md">${md(m.text)}</div>${chartHtml(m.chart)}${m.refs && m.refs.length ? `<div class="doc-refs"><span class="dr-l">From your documents</span>${m.refs.slice(0, 4).map((r) => `<span class="dr">${icon("file")}${esc(r)}</span>`).join("")}</div>` : ""}
+      ${m.market ? (m.brief ? briefRowsHtml(m.market) : marketCardsHtml(m.market)) : ""}${m.chain ? chainHtml(m.chain) : ""}${m.earnings ? earningsHtml(m.earnings) : ""}${m.images ? genImgHtml(m.images) : ""}<div class="md">${md(m.text)}</div>${chartHtml(m.chart)}${m.refs && m.refs.length ? `<div class="doc-refs"><span class="dr-l">From your documents</span>${m.refs.slice(0, 4).map((r) => `<span class="dr">${icon("file")}${esc(r)}</span>`).join("")}</div>` : ""}
       <div class="actions">
         <button class="act" data-act="copy">${icon("copy")}<span>Copy</span></button>
         <button class="act" data-act="listen" aria-label="Read this reply aloud">${icon("volume")}<span>Listen</span></button>
@@ -391,7 +391,8 @@
     const refs = (aiText !== null ? (AI.lastRefs || []).filter((r) => finalText.toLowerCase().includes(r.toLowerCase())) : result.refs) || [];
     const market = aiText !== null ? AI.lastMarket : null; AI.lastMarket = null;
     const earningsData = aiText !== null ? AI.lastEarnings : null; AI.lastEarnings = null;
-    msgs.push({ id: uid(), role: "bot", text: finalText, steps: result.steps, chart: finished ? result.chart : null, ts: Date.now(), ...(aiText !== null ? { ai: AI.label } : {}), ...(refs && refs.length ? { refs } : {}), ...(market ? { market } : {}), ...(earningsData ? { earnings: earningsData } : {}), ...(genImages.length ? { images: genImages } : {}), ...(aiNext && aiNext.length ? { next: aiNext } : {}), ...(aiRemember && !aboutHas(aiRemember) ? { remember: aiRemember } : {}) });
+    const chainInfo = aiText !== null ? AI.lastChain : null; AI.lastChain = null;
+    msgs.push({ id: uid(), role: "bot", text: finalText, steps: result.steps, chart: finished ? result.chart : null, ts: Date.now(), ...(aiText !== null ? { ai: AI.label } : {}), ...(refs && refs.length ? { refs } : {}), ...(market ? { market } : {}), ...(earningsData ? { earnings: earningsData } : {}), ...(chainInfo ? { chain: chainInfo[0] } : {}), ...(genImages.length ? { images: genImages } : {}), ...(aiNext && aiNext.length ? { next: aiNext } : {}), ...(aiRemember && !aboutHas(aiRemember) ? { remember: aiRemember } : {}) });
 
     // Tasks come from the user's own list (parsed locally), so they are added the same way with or without AI.
     if (finished && local.tasks && local.tasks.length) {
@@ -1484,6 +1485,16 @@
         <div class="mk-foot">Live market data · not financial advice</div></div>`;
     }).join("")}</div>`;
   }
+  // Robinhood Chain card: network status, a transaction or a token, as read by the server
+  function chainHtml(d) {
+    if (!d || !d.kind) return "";
+    const short = (x) => (x ? String(x).slice(0, 8) + "…" + String(x).slice(-6) : "—"), n = (x) => (typeof x === "number" ? x.toLocaleString("en-US") : "—");
+    const rows = d.kind === "network" ? [["Latest block", n(d.block)], ["Transactions in block", n(d.txs)], ["Average block time", d.blockSeconds ? d.blockSeconds + " s" : "—"], ["Gas price", d.gasGwei ? d.gasGwei + " gwei" : "—"], ["Block time", d.time]]
+      : d.kind === "tx" ? (d.found ? [["Status", d.status], ["Block", n(d.block)], ["Time", d.time || "—"], ["From", short(d.from)], ["To", d.creates ? "New contract" : short(d.to)], ["Value", d.valueEth + " ETH"], ["Fee", d.feeEth ? d.feeEth + " ETH" : "—"], ["Events", n(d.events)]] : [["Transaction", short(d.hash)], ["Result", "Not found"]])
+      : d.isToken ? [["Name", d.name], ["Symbol", d.symbol], ["Total supply", d.supply], ["Decimals", n(d.decimals)], ["Contract", short(d.address)], ["Read at block", n(d.block)]]
+      : [["Address", short(d.address)], ["Result", d.contract ? "A contract, not a standard token" : "No contract here"]];
+    return `<div class="cmp"><div class="cmp-head"><span class="mk-live">Live</span><b>${d.kind === "network" ? "Network" : d.kind === "tx" ? "Transaction" : "Token"}</b><span class="cmp-vs">Robinhood Chain</span></div><table><tbody>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${esc(String(b ?? "—"))}</td></tr>`).join("")}</tbody></table><div class="cmp-foot">Read only, straight from the network. Not affiliated with Robinhood</div></div>`;
+  }
   function readJsonHeader(r, name) {
     const raw = r.headers.get(name); if (!raw) return null;
     try { const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)); const v = JSON.parse(new TextDecoder().decode(bytes)); return Array.isArray(v) && v.length ? v.slice(0, 2) : null; } catch { return null; }
@@ -1529,6 +1540,8 @@
       if (left !== null) AI.left = Number(left);
       AI.lastMarket = readMarketHeader(r);
       if (AI.lastMarket) body.insertAdjacentHTML("beforebegin", marketCardsHtml(AI.lastMarket));
+      AI.lastChain = readJsonHeader(r, "x-chain");
+      if (AI.lastChain) body.insertAdjacentHTML("beforebegin", chainHtml(AI.lastChain[0]));
       AI.lastEarnings = readJsonHeader(r, "x-earnings");
       if (AI.lastEarnings) body.insertAdjacentHTML("beforebegin", earningsHtml(AI.lastEarnings));
       const type = r.headers.get("content-type") || "";
