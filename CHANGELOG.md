@@ -1,5 +1,12 @@
 # Changelog
 
+## Watchlist briefs
+
+- New **Watchlist** tab in the Studio workspace: add up to eight US tickers, then **Brief me** pulls live prices and the latest headlines for each and Scout sums them up, with one live row per ticker
+- Sage keeps every figure it writes tied to a calculator result and no longer adds units the user did not use
+- Market data no longer mistakes a capitalised word at the start of a sentence (like "Growth") for a company
+- Anonymous usage counters (no personal data) behind a new `GET /api/stats`
+
 ## Shareable reports
 
 - Every finished task and deep research report has a **Share** button that publishes it as a clean, read-only page at `/r/<code>`, with its sources and a preview card for X and chat apps

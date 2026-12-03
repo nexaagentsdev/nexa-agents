@@ -190,3 +190,32 @@
 @media (hover: none) { .social a:hover { transform: none; color: #c9d4dc; background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.14); } }
 /* Logo sits close to the name */
 .brand { gap: 10px !important; }
+
+/* ---------- Watchlist (workspace tab) ---------- */
+.watch-intro { margin: 2px 2px 12px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.watch-intro b { color: var(--text); font-weight: 600; }
+.watch-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+.watch-chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 6px 6px 12px; border-radius: 999px; background: rgba(62,230,168,.08); border: 1px solid rgba(62,230,168,.3); }
+.watch-chip b { font: 700 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .04em; color: var(--text); }
+.watch-chip button { width: 22px; height: 22px; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--muted); cursor: pointer; }
+.watch-chip button:hover { background: rgba(255,255,255,.08); color: var(--text); }
+.watch-chip button .i { width: 12px; height: 12px; }
+.watch-go { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border: 0; border-radius: 14px; background: #3ee6a8; color: #03140d; font: 700 14.5px Inter, system-ui, sans-serif; cursor: pointer; box-shadow: 0 10px 28px -14px rgba(62,230,168,.8); transition: transform .2s, filter .2s; }
+.watch-go:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.watch-go:disabled { opacity: .5; cursor: default; transform: none; }
+.watch-go .i { width: 16px; height: 16px; }
+.watch-note { margin: 10px 2px 0; color: var(--muted); font-size: 12px; }
+
+/* ---------- Watchlist brief: one live row per ticker ---------- */
+.brief-rows { margin: 4px 0 14px; border: 1px solid rgba(62,230,168,.25); border-radius: 16px; overflow: hidden; background: rgba(10,16,20,.55); }
+.brief-rows .br { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto 78px; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,.06); animation: briefIn .4s ease both; }
+.brief-rows .br b { font: 700 13.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .04em; }
+.brief-rows .br-n { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brief-rows .br-p { font-weight: 600; font-variant-numeric: tabular-nums; }
+.brief-rows .br-c { justify-self: end; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; padding: 3px 8px; border-radius: 8px; }
+.brief-rows .br.up .br-c { color: #3ee6a8; background: rgba(62,230,168,.1); }
+.brief-rows .br.down .br-c { color: #ff8a7a; background: rgba(255,120,100,.1); }
+.brief-rows .br-foot { padding: 8px 14px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+@keyframes briefIn { from { opacity: 0; transform: translateY(4px); } }
+@media (max-width: 520px) { .brief-rows .br { grid-template-columns: 58px minmax(0, 1fr) auto; } .brief-rows .br-c { grid-column: 3; } .brief-rows .br-p { grid-column: 2; justify-self: start; } .brief-rows .br-n { grid-column: 2; } }
+@media (prefers-reduced-motion: reduce) { .brief-rows .br { animation: none; } }

@@ -234,7 +234,7 @@
     return `<div class="msg bot" data-id="${m.id}">${avatar(a)}<div class="body">
       <div class="who">${esc(a.name)}<span>· ${when(m.ts)}${m.ai ? ` · ${icon("sparkle")} ${esc(m.ai)}` : ""}</span></div>
       ${m.task ? taskSumHtml(m) : m.steps && m.steps.length ? stepsHtml(m.steps) : ""}
-      ${m.market ? marketCardsHtml(m.market) : ""}${m.images ? genImgHtml(m.images) : ""}<div class="md">${md(m.text)}</div>${chartHtml(m.chart)}${m.refs && m.refs.length ? `<div class="doc-refs"><span class="dr-l">From your documents</span>${m.refs.slice(0, 4).map((r) => `<span class="dr">${icon("file")}${esc(r)}</span>`).join("")}</div>` : ""}
+      ${m.market ? (m.brief ? briefRowsHtml(m.market) : marketCardsHtml(m.market)) : ""}${m.images ? genImgHtml(m.images) : ""}<div class="md">${md(m.text)}</div>${chartHtml(m.chart)}${m.refs && m.refs.length ? `<div class="doc-refs"><span class="dr-l">From your documents</span>${m.refs.slice(0, 4).map((r) => `<span class="dr">${icon("file")}${esc(r)}</span>`).join("")}</div>` : ""}
       <div class="actions">
         <button class="act" data-act="copy">${icon("copy")}<span>Copy</span></button>
         <button class="act" data-act="listen" aria-label="Read this reply aloud">${icon("volume")}<span>Listen</span></button>
@@ -873,6 +873,13 @@
         return `<div class="saved" data-sid="${s.id}"><button class="saved-head" data-open>${avatar(a)}<b>${esc(s.title)}</b><span style="color:var(--dim);font-size:11px">${when(s.ts)}</span></button>
           <div class="saved-body"><div class="md">${md(s.text)}</div>${chartHtml(s.chart)}<button class="act" data-s="copy">${icon("copy")}<span>Copy</span></button><button class="act" data-s="del">${icon("x")}<span>Remove</span></button></div></div>`;
       }).join("") : `<div class="ws-empty"><span class="e">${icon("star")}</span>Save any reply and it will live here.</div>`;
+    } else if (state.wsTab === "watch") {
+      const list = state.watchlist || [];
+      body.innerHTML = `<p class="watch-intro">Follow the stocks you care about. <b>Brief me</b> pulls live prices and the latest headlines for each one, and Scout sums them up with sources.</p>
+        <form class="task-add" id="watchForm"><input id="watchInput" placeholder="Add a ticker, like NVDA" autocomplete="off" autocapitalize="characters" maxlength="10" /><button>Add</button></form>
+        ${list.length ? `<div class="watch-list">${list.map((t) => `<span class="watch-chip" data-sym="${esc(t)}"><b>${esc(t)}</b><button type="button" data-wdel aria-label="Remove ${esc(t)}">${icon("x")}</button></span>`).join("")}</div>
+        <button type="button" class="watch-go" id="briefBtn" ${busy ? "disabled" : ""}>${icon("sparkle")}<span>Brief me</span></button>
+        <p class="watch-note">Live data from Finnhub. Information, not financial advice.</p>` : `<div class="ws-empty"><span class="e">${icon("sage")}</span>Add up to eight US tickers, then tap Brief me for a quick update on all of them.</div>`}`;
     } else if (state.wsTab === "history") {
       body.innerHTML = `<label class="hist-search">${icon("search")}<input id="histQ" type="search" placeholder="Search your chats…" autocomplete="off" /></label><div id="histList">${historyListHtml("")}</div>`;
     } else {
@@ -906,6 +913,9 @@
       if (b && s && b.dataset.s === "del") { state.saved = state.saved.filter((x) => x.id !== s.id); save(); renderWs(); toast("Removed"); }
       return;
     }
+    const wdel = e.target.closest("[data-wdel]");
+    if (wdel) { const sym = wdel.closest(".watch-chip").dataset.sym; state.watchlist = (state.watchlist || []).filter((x) => x !== sym); save(); return renderWs(); }
+    if (e.target.closest("#briefBtn")) return runBrief();
     const del = e.target.closest("[data-del]");
     if (del) { e.preventDefault(); const id = del.closest(".task").dataset.tid; state.tasks = state.tasks.filter((t) => t.id !== id); save(); return renderWs(); }
     if (e.target.closest("[data-clear]")) { state.tasks = state.tasks.filter((t) => !t.done); save(); renderWs(); }
@@ -918,9 +928,48 @@
   });
   $("#wsBody").addEventListener("submit", (e) => {
     e.preventDefault();
+    if (e.target.id === "watchForm") {
+      const t = $("#watchInput").value.trim().toUpperCase().replace(/^\$/, "");
+      if (!/^[A-Z][A-Z0-9.\-]{0,9}$/.test(t)) { toast("Use a ticker symbol, like AAPL or MSFT"); return; }
+      const list = state.watchlist || (state.watchlist = []);
+      if (list.includes(t)) { toast(`${t} is already on your watchlist`); return; }
+      if (list.length >= 8) { toast("Your watchlist holds up to eight tickers"); return; }
+      list.push(t); save(); renderWs(); $("#watchInput").focus(); return;
+    }
     const v = $("#taskInput").value.trim(); if (!v) return;
     state.tasks.unshift({ id: uid(), text: v, done: false, agent: "you", ts: Date.now() }); save(); renderWs(); $("#taskInput").focus();
   });
+  // Watchlist brief: live quotes and headlines for every ticker, summed up by Scout as a normal chat reply.
+  async function runBrief() {
+    const list = (state.watchlist || []).slice(0, 8);
+    if (!list.length || busy) return;
+    if (!AI.on) { toast("The brief needs the live AI, which is not available right now."); return; }
+    if (state.agent !== "scout" || state.view !== "chat") setView("chat", "scout");
+    const a = AGENTS.scout, msgs = chat("scout");
+    msgs.push({ id: uid(), role: "user", text: "Brief me on my watchlist: " + list.join(", "), ts: Date.now() });
+    save(); renderThread(); setBusy(true); stopFlag = false; renderWs();
+    const wrap = document.createElement("div");
+    wrap.className = "msg bot fresh";
+    wrap.innerHTML = `${avatar(a)}<div class="body"><div class="who">${esc(a.name)}<span>· checking live market data</span></div><div class="mk-slot"></div><div class="md cursor"></div></div>`;
+    $("#thread").appendChild(wrap); scrollDown();
+    const body = $(".md", wrap);
+    let text = "", cards = [], missing = [];
+    const ctrl = new AbortController(); aiCtrl = ctrl;
+    try {
+      const r = await fetch("/api/brief", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ symbols: list }), signal: ctrl.signal });
+      if (!r.ok || !r.body) { const j = await r.json().catch(() => ({})); throw new Error(j.error || "The brief is not available right now."); }
+      try { cards = JSON.parse(decodeURIComponent(escape(atob(r.headers.get("X-Market") || "")))) || []; } catch { cards = []; }
+      missing = (r.headers.get("X-Missing") || "").split(",").filter(Boolean);
+      if (cards.length) { $(".mk-slot", wrap).innerHTML = briefRowsHtml(cards); $(".who span", wrap).textContent = "· writing your brief"; }
+      const reader = r.body.getReader(), dec = new TextDecoder();
+      for (;;) { const { value, done } = await reader.read(); if (done) break; text += dec.decode(value, { stream: true }); body.innerHTML = md(text); scrollDown(); }
+    } catch (e) {
+      if (e.name !== "AbortError") text = e.message || "The brief is not available right now.";
+    } finally { if (aiCtrl === ctrl) aiCtrl = null; }
+    if (missing.length) text += `\n\n(Not found: ${missing.join(", ")}. Check the ticker symbols.)`;
+    msgs.push({ id: uid(), role: "bot", text: text.trim() || "No brief this time. Try again in a moment.", ts: Date.now(), ai: AI.label, ...(cards.length ? { market: cards, brief: true } : {}), steps: cards.map((c) => "Checked market data: " + c.symbol) });
+    setBusy(false); save(); renderThread(); renderWs();
+  }
   function setWs(open) {
     state.ws = open; $("#app").classList.toggle("ws-closed", !open); $("#wsToggle").classList.toggle("on", open);
     if (open) $(state.wsTab === "saved" ? "#pipSaved" : "#pipTasks").classList.remove("show");
@@ -1345,6 +1394,13 @@
   // ---------- Live market card ----------
   const fmtMoney = (v, cur) => { if (typeof v !== "number" || !isFinite(v)) return "—"; try { return new Intl.NumberFormat("en-US", { style: "currency", currency: cur || "USD", maximumFractionDigits: v >= 100 ? 2 : 4 }).format(v); } catch { return v.toFixed(2); } };
   const fmtBig = (v, cur) => { if (typeof v !== "number" || !isFinite(v)) return "—"; try { return new Intl.NumberFormat("en-US", { style: "currency", currency: cur || "USD", notation: "compact", maximumFractionDigits: 2 }).format(v); } catch { return String(Math.round(v)); } };
+  // Compact live rows for a watchlist brief: one line per ticker.
+  function briefRowsHtml(list) {
+    const ok = (Array.isArray(list) ? list : []).filter((x) => x && typeof x.price === "number" && typeof x.symbol === "string").slice(0, 8);
+    if (!ok.length) return "";
+    return `<div class="brief-rows">${ok.map((x, i) => { const up = (x.changePct || 0) >= 0, cur = /^[A-Z]{3}$/.test(x.currency || "") ? x.currency : "USD";
+      return `<div class="br ${up ? "up" : "down"}" style="animation-delay:${i * 60}ms"><b>${esc(x.symbol)}</b><span class="br-n">${esc(String(x.name || "").slice(0, 34))}</span><span class="br-p">${fmtMoney(x.price, cur)}</span>${typeof x.changePct === "number" ? `<span class="br-c">${up ? "+" : ""}${x.changePct.toFixed(2)}%</span>` : ""}</div>`; }).join("")}<div class="br-foot"><span class="mk-live">Live</span> Finnhub data, information not advice</div></div>`;
+  }
   function marketCardsHtml(list) {
     const ok = (Array.isArray(list) ? list : []).filter((s) => s && typeof s.price === "number" && typeof s.symbol === "string").slice(0, 2);
     if (!ok.length) return "";

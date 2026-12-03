@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
-const TYPES = { ".html": "text/html; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".js": "text/javascript" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".js": "text/javascript", ".json": "application/json" };
 const server = http.createServer((req, res) => {
   const p = path.resolve(root, "." + decodeURIComponent(new URL(req.url, "http://x").pathname));
   if (!p.startsWith(root)) { res.writeHead(403); return res.end(); }

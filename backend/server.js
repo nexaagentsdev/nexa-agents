@@ -19,7 +19,7 @@ import { cleanReport, reportPage } from "./report-page.js";
 import { agentChat } from "./chat-agent.js";
 import { imagesEnabled, generateImage, storeImage } from "./images.js";
 import { marketEnabled, looksFinancial, findSymbols, snapshot, marketBlock, cardData } from "./market.js";
-import { cloudEnabled, publicConfig, addToWaitlist, createShare, getShare, userFromToken, useQuota, refundQuota, deleteUser } from "./supabase.js";
+import { cloudEnabled, publicConfig, addToWaitlist, createShare, getShare, userFromToken, useQuota, refundQuota, deleteUser, bumpStat, readStats } from "./supabase.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SITE_DIR = path.resolve(here, "..", "agents-site");
@@ -198,9 +198,10 @@ async function handleChat(req, res) {
   // The creative agent (and agents built on it) can make images
   const makeImage = skill === "nova" && imagesEnabled() ? async (prompt) => {
     if (userId) { const left = await useQuota(userId, "image", IMAGE_DAILY_LIMIT); if (left === null || left < 0) throw Object.assign(new Error("limit"), { code: "daily_limit" }); }
-    try { return await storeImage(userId, await generateImage(prompt)); }
+    try { const img = await storeImage(userId, await generateImage(prompt)); bumpStat("image"); return img; }
     catch (err) { if (userId) refundQuota(userId, "image"); console.warn("[image]", err.code || "", String(err.message).slice(0, 140)); throw err; }
   } : null;
+  bumpStat("chat");
   if (PROVIDER === "Gemini") return chatWithGemini(req, res, system, messages, () => userId && refundQuota(userId, "ai"), { temperature, makeImage, ...tools });
   return chatWithClaude(req, res, system, messages.map(({ role, content }) => ({ role, content })));
 }
@@ -328,6 +329,7 @@ async function handleExtract(req, res) {
     });
     text = text.replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();
     if (!text) throw Object.assign(new Error("empty"), { code: "empty" });
+    bumpStat("file");
     sendJson(res, 200, { text: text.slice(0, 150_000), truncated: text.length > 150_000 || out.finishReason === "MAX_TOKENS" });
   } catch (err) {
     if (err.code === "aborted") return;
@@ -372,6 +374,7 @@ async function handleTask(req, res) {
   const ping = setInterval(() => emit({ type: "ping" }), 10_000);
   try {
     await runTask({ persona, goal, emit, signal: ctrl.signal, mode });
+    bumpStat(mode);
   } catch (err) {
     if (err.code === "aborted") return;
     console.error("[task]", err.code || "", String(err.message).slice(0, 200));
@@ -451,6 +454,7 @@ async function handleShareReport(req, res) {
   try {
     const code = await createShare(report, userId);
     console.log("[report] shared a", report.mode, "report");
+    bumpStat("share");
     sendJson(res, 200, { code, path: `/r/${code}` });
   } catch (err) {
     console.error("[report]", err.message);
@@ -469,6 +473,55 @@ async function serveReport(req, res, code) {
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
   res.end(req.method === "HEAD" ? undefined : page);
 }
+// ---------- watchlist brief ----------
+const BRIEF_SYSTEM = `You are Scout inside Nexa. Write a short brief for the user's stock watchlist from the live data below.
+
+Format, in plain Markdown:
+- For each company: one bold line with the company name, its ticker and today's move, for example **NVIDIA (NVDA): up 1.4% to $152.55**. Then one or two sentences on what matters today, naming the most important recent headline and its source in plain words (for example: according to Reuters). Do not write links, URLs or Markdown link syntax.
+- Then a bold line **Across your list** with one or two sentences on what stands out when you compare them.
+- End with the line: Information, not financial advice.
+
+Rules: use only the figures in the data, quoted exactly; say up or down followed by the size without a plus or minus sign (down 3.16%, never down -3.16%); write (Finnhub) after figures the first time; never tell the user to buy, sell or hold, and never predict prices; no emoji; keep it under two hundred words.`;
+const TICKER = /^[A-Z][A-Z0-9.\-]{0,9}$/;
+async function handleBrief(req, res) {
+  const ip = clientIp(req);
+  if (rateLimited("brief:" + ip, 4)) return sendJson(res, 429, { error: "Too many briefs. Try again in a minute." });
+  if (!marketEnabled()) return sendJson(res, 503, { error: "Market data is not available right now." });
+  if (PROVIDER !== "Gemini") return sendJson(res, 503, { error: "The live AI is not available right now." });
+  const body = await readJson(req, 4 * 1024);
+  const symbols = [...new Set((Array.isArray(body.symbols) ? body.symbols : []).map((x) => String(x || "").trim().toUpperCase()).filter((x) => TICKER.test(x)))].slice(0, 8);
+  if (!symbols.length) return sendJson(res, 400, { error: "Add at least one ticker, like NVDA." });
+  let snaps = (await Promise.all(symbols.map((x) => snapshot(x).catch(() => null)))).filter(Boolean);
+  // The free data plan has a per-minute limit: wait a moment and try once more before giving up.
+  if (!snaps.length) { await new Promise((r) => setTimeout(r, 1500)); snaps = (await Promise.all(symbols.map((x) => snapshot(x).catch(() => null)))).filter(Boolean); }
+  if (!snaps.length) return sendJson(res, 503, { error: "Could not load live prices for those tickers. Check the symbols, or try again in a minute." });
+  const missing = symbols.filter((x) => !snaps.some((sn) => sn.symbol === x));
+  const ctrl = new AbortController();
+  res.on("close", () => { if (!res.writableEnded) ctrl.abort(); });
+  res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache", "X-Accel-Buffering": "no", "X-Market": Buffer.from(JSON.stringify(snaps.map(cardData))).toString("base64"), ...(missing.length ? { "X-Missing": missing.join(",") } : {}) });
+  try {
+    await streamGemini({
+      system: BRIEF_SYSTEM + marketBlock(snaps), signal: ctrl.signal, maxOutputTokens: 900,
+      messages: [{ role: "user", content: `Write my watchlist brief for: ${snaps.map((sn) => sn.symbol).join(", ")}.` }],
+      onText: (t) => { if (!res.writableEnded) res.write(t); },
+    });
+    bumpStat("brief");
+  } catch (err) {
+    if (err.code === "aborted") return;
+    console.error("[brief]", err.code || "", String(err.message).slice(0, 160));
+    if (!res.writableEnded) res.write("\n\n(The brief could not be finished. Try again in a moment.)");
+  } finally { if (!res.writableEnded) res.end(); }
+}
+
+// ---------- public usage stats ----------
+let statsCache = { at: 0, body: null };
+async function handleStats(res) {
+  if (!cloudEnabled()) return sendJson(res, 503, { error: "Stats need the cloud database." });
+  if (!statsCache.body || Date.now() - statsCache.at > 60_000) statsCache = { at: Date.now(), body: await readStats() };
+  res.setHeader("Cache-Control", "public, max-age=60");
+  sendJson(res, 200, statsCache.body);
+}
+
 async function handleDeleteAccount(req, res) {
   const ip = clientIp(req);
   if (rateLimited("del:" + ip, 5)) return sendJson(res, 429, { error: "Too many attempts. Try again later." });
@@ -552,6 +605,8 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/api/waitlist" && req.method === "POST") return await handleWaitlist(req, res);
     if (pathname === "/api/share" && req.method === "POST") return await handleCreateShare(req, res);
     if (pathname === "/api/report-share" && req.method === "POST") return await handleShareReport(req, res);
+    if (pathname === "/api/brief" && req.method === "POST") return await handleBrief(req, res);
+    if (pathname === "/api/stats" && req.method === "GET") return await handleStats(res);
     if (pathname === "/api/account/delete" && req.method === "POST") return await handleDeleteAccount(req, res);
     if (pathname.startsWith("/api/share/") && req.method === "GET") return await handleGetShare(res, pathname.slice("/api/share/".length));
     // Short share link: /a/<code> opens Studio, which loads the agent and asks before adding it.
