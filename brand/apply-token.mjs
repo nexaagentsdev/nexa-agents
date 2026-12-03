@@ -25,6 +25,7 @@ const card = `
           <!-- token:start -->
           <div class="token-card">
             <div class="token-top"><span class="token-live"><i></i>Live</span><b>$NEXA</b> is live on ${esc(CHAIN)}${LINK ? ` <a href="${esc(LINK)}" target="_blank" rel="noopener">View on ${esc(CHAIN)}</a>` : ""}</div>
+            <p class="token-line">Most tokens launch with a promise. <b>$NEXA launches with a product.</b></p>
             <div class="token-ca"><span>CA</span><code id="tokenCa">${esc(CA)}</code><button type="button" id="tokenCopy" aria-label="Copy contract address">Copy</button></div>
           </div>
           <script>(function(){var b=document.getElementById("tokenCopy"),c=document.getElementById("tokenCa");if(!b||!c)return;b.addEventListener("click",function(){var t=c.textContent.trim();var done=function(){b.textContent="Copied";b.classList.add("ok");setTimeout(function(){b.textContent="Copy";b.classList.remove("ok");},1600);};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){});}else{var r=document.createRange();r.selectNodeContents(c);var s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand("copy");done();}catch(e){}}});})();</script>
@@ -41,6 +42,8 @@ if (!css.includes(".token-card")) {
 .token-card { margin: 0 0 22px; padding: 14px 16px; border-radius: 18px; background: rgba(10,16,20,.72); border: 1px solid rgba(62,230,168,.35); box-shadow: 0 0 40px -18px rgba(62,230,168,.6); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); max-width: 620px; }
 .token-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 15px; color: #c9d4dc; }
 .token-top b { color: #f2f6f8; font-size: 16px; }
+.token-line { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: #c9d4dc; }
+.token-line b { color: #3ee6a8; font-weight: 600; }
 .token-top a { margin-left: auto; color: #3ee6a8; font-weight: 600; font-size: 14px; text-decoration: none; }
 .token-top a:hover { text-decoration: underline; }
 .token-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #3ee6a8; background: rgba(62,230,168,.12); border-radius: 99px; padding: 4px 10px; }

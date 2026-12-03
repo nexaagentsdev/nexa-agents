@@ -264,6 +264,8 @@ footer .social a { margin: 0 !important; padding: 0 !important; }
 .token-card { margin: 0 0 22px; padding: 14px 16px; border-radius: 18px; background: rgba(10,16,20,.72); border: 1px solid rgba(62,230,168,.35); box-shadow: 0 0 40px -18px rgba(62,230,168,.6); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); max-width: 620px; }
 .token-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 15px; color: #c9d4dc; }
 .token-top b { color: #f2f6f8; font-size: 16px; }
+.token-line { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: #c9d4dc; }
+.token-line b { color: #3ee6a8; font-weight: 600; }
 .token-top a { margin-left: auto; color: #3ee6a8; font-weight: 600; font-size: 14px; text-decoration: none; }
 .token-top a:hover { text-decoration: underline; }
 .token-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #3ee6a8; background: rgba(62,230,168,.12); border-radius: 99px; padding: 4px 10px; }
