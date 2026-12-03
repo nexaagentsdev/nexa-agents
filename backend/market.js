@@ -51,7 +51,11 @@ export async function findSymbols(text, max = 2) {
   // Company names: capitalised words that are not ordinary sentence words.
   // Ordinary sentence words are removed first, so "Compare Coca Cola" still reads as "Coca Cola".
   const clean = s.split(/\s+/).filter((w) => !COMMON.has(w.replace(/[^A-Za-z]/g, ""))).join(" ");
-  const names = [...new Set([...clean.matchAll(/\b([A-Z][a-zA-Z&]{2,}(?:\s+[A-Z][a-zA-Z&]{2,})?)\b/g)].map((m) => m[1]).filter((w) => !STOP.has(w.toUpperCase()) && w !== w.toUpperCase()))].slice(0, 3);
+  // A single capitalised word at the start of a sentence ("Growth rate...", "Revenue went...") is just grammar, not a company.
+  const sentenceStart = new Set([...s.matchAll(/(?:^|[.!?]\s+)([A-Z][a-zA-Z&]{2,})\b/g)].map((m) => m[1]));
+  const names = [...new Set([...clean.matchAll(/\b([A-Z][a-zA-Z&]{2,}(?:\s+[A-Z][a-zA-Z&]{2,})?)\b/g)].map((m) => m[1]).filter((w) => !STOP.has(w.toUpperCase()) && w !== w.toUpperCase() && !(sentenceStart.has(w) && !/\s/.test(w) && !ALIASES[w.toUpperCase().replace(/[^A-Z]/g, "")])))].slice(0, 3);
+  // Guessing the top listing for an unknown name is only safe when the question is clearly about stocks.
+  const stockTalk = /\$[A-Za-z]|\b(stocks?|shares?|ticker|share price|stock price|market cap|valuation|earnings|dividends?|saham|emiten)\b/i.test(s);
   for (const name of names) {
     if (found.length >= max) break;
     const key = (w) => w.toUpperCase().replace(/[^A-Z]/g, "");
@@ -64,7 +68,7 @@ export async function findSymbols(text, max = 2) {
     const best = list.find((x) => !x.symbol.includes(".") && String(x.description || "").toUpperCase().startsWith(want)) || list.find((x) => !x.symbol.includes(".") && String(x.description || "").toUpperCase().includes(want));
     // Brand names often differ from the listed name (Google is Alphabet): fall back to the top US listing.
     const fallback = list.length && !list[0].symbol.includes(".") ? list[0] : null;
-    if (best || fallback) add((best || fallback).symbol);
+    if (best || (stockTalk && fallback)) add((best || fallback).symbol);
   }
   return found;
 }

@@ -103,3 +103,22 @@ export async function userFromToken(token) {
     return user?.id || null;
   } catch { return null; }
 }
+
+// ---------- public usage stats (anonymous counters, no personal data) ----------
+/** Adds one to a named counter. Never throws: stats must not break the product. */
+export async function bumpStat(kind) {
+  if (!cloudEnabled()) return;
+  try { await rest("rpc/bump_stat", { method: "POST", body: JSON.stringify({ k: kind }) }); }
+  catch (err) { if (!bumpStat.warned) { console.warn("[stats]", err.message); bumpStat.warned = true; } }
+}
+/** All counters, plus the number of shared reports. Missing pieces come back as null. */
+export async function readStats() {
+  const out = { counters: null, reports: null };
+  try { const rows = await rest("stats?select=kind,count"); out.counters = Object.fromEntries((rows || []).map((r) => [r.kind, Number(r.count) || 0])); } catch {}
+  try {
+    const res = await fetch(`${url()}/rest/v1/shared_agents?select=code&agent->>type=eq.report`, { method: "HEAD", headers: headers({ Prefer: "count=exact", Range: "0-0" }) });
+    const total = (res.headers.get("content-range") || "").split("/")[1];
+    if (res.ok && total && total !== "*") out.reports = Number(total);
+  } catch {}
+  return out;
+}

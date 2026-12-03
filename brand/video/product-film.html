@@ -1,0 +1,215 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// "Watch it work." A real screen recording of Nexa Studio running a task, shown on a laptop, with an original score.
+const W = 1920, H = 1080, FPS = 30, TOTAL = 31, SR = 48000;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const INK = "#f4f1ea", MINT = "#9df5d2";
+const SERIF = "'Instrument Serif', Georgia, serif", SANS = "Inter, Arial, sans-serif";
+const clamp01 = (t) => Math.min(1, Math.max(0, t));
+const ease = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+const easeIO = (t) => { t = clamp01(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const fadeIO = (t, a, b, f = 0.6) => ease((t - a) / f) * (1 - ease((t - (b - f)) / f));
+const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("load " + src)); i.src = src; });
+function rr(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
+
+// ---------- timeline ----------
+const TITLE_END = 3.6, SCREEN_T0 = 4.6, SCREEN_T1 = 25.6, END_T = 26.2;
+let REC = { times: [], doneAt: 34000 }, FR = [];
+// video time -> recording time (ms), the recording plays about twice as fast
+const recAt = (t) => { const last = REC.times[REC.times.length - 1] || 1; return clamp01((t - SCREEN_T0) / (SCREEN_T1 - SCREEN_T0)) * last; };
+const CAPTIONS = [[0, "Give it a goal."], [2600, "It makes a plan."], [8000, "It searches the web."], [20000, "It reads the sources."], [31500, "It writes the report."], [36500, "Every claim, linked."]];
+
+const IMG = {};
+async function loadAll() {
+  REC = await (await fetch("rec/meta.json")).json();
+  FR = await Promise.all(REC.times.map((_, i) => load(`rec/${String(i + 1).padStart(4, "0")}.jpg`)));
+  const knot = await load("../nexa-chrome-knot.png");
+  const kc = document.createElement("canvas"); kc.width = kc.height = 1000; const kx = kc.getContext("2d"); kx.drawImage(knot, 0, 0);
+  kx.globalCompositeOperation = "destination-in"; const rg = kx.createRadialGradient(500, 500, 250, 500, 500, 480); rg.addColorStop(0, "#000"); rg.addColorStop(1, "rgba(0,0,0,0)"); kx.fillStyle = rg; kx.fillRect(0, 0, 1000, 1000);
+  IMG.knot = kc;
+  const g = document.createElement("canvas"); g.width = g.height = 256; const gx = g.getContext("2d"); const id = gx.createImageData(256, 256);
+  for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 10; } gx.putImageData(id, 0, 0); IMG.grain = g;
+}
+// the recorded screen at a given recording time, cross-fading between captured frames
+function screenAt(ms, x, y, w, h) {
+  const T = REC.times; let i = 0; while (i < T.length - 1 && T[i + 1] <= ms) i++;
+  const j = Math.min(T.length - 1, i + 1), span = Math.max(1, T[j] - T[i]), f = j === i ? 0 : clamp01((ms - T[i]) / span);
+  ctx.drawImage(FR[i], x, y, w, h);
+  // blend only while the agent is working; once the report is done the recording scrolls, and blending would double the text
+  if (f > 0.02 && (!REC.doneAt || T[j] < REC.doneAt)) { ctx.save(); ctx.globalAlpha = f; ctx.drawImage(FR[j], x, y, w, h); ctx.restore(); }
+}
+
+// ---------- drawing ----------
+function glow(gx, gy, rx, ry, col) { ctx.save(); ctx.translate(gx, gy); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, col); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(-rx, -rx, rx * 2, rx * 2); ctx.restore(); }
+function backdrop(k) {
+  ctx.fillStyle = "#020405"; ctx.fillRect(0, 0, W, H);
+  glow(W / 2, 640, 950 * (0.85 + 0.15 * k), 440, `rgba(46,214,150,${0.28 * k})`);
+  glow(W / 2, 90, 800, 300, `rgba(124,108,240,${0.09 * k})`);
+}
+function serif(str, x, y, { size = 90, italic = false, color = INK, alpha = 1, blur = 0, align = "center" } = {}) {
+  if (alpha <= 0.002) return; ctx.save(); ctx.globalAlpha *= alpha; if (blur > 0.3) ctx.filter = `blur(${blur}px)`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.font = `${italic ? "italic " : ""}400 ${size}px ${SERIF}`; ctx.fillText(str, x, y); ctx.restore();
+}
+function sans(str, x, y, { size = 26, weight = 500, color = "rgba(225,232,236,0.66)", alpha = 1, track = 0 } = {}) {
+  if (alpha <= 0.002) return; ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${weight} ${size}px ${SANS}`; if (track) ctx.letterSpacing = track + "px"; ctx.fillText(str, x, y); ctx.restore();
+}
+const reveal = (str, x, y, t, t0, t1, o = {}) => serif(str, x, y + (1 - ease((t - t0) / 1)) * 14, { ...o, alpha: fadeIO(t, t0, t1, o.f ?? 0.6), blur: (1 - ease((t - t0) / 0.9)) * 10 });
+
+// laptop with the live screen; s = scale around the centre, rise = vertical offset
+function laptop(t, s, rise, alpha) {
+  const sw = 1180, sh = Math.round(sw * 900 / 1440), bez = 18, lx = (W - sw) / 2, ly = 118;
+  const bx = lx - bez, by = ly - bez, bw = sw + bez * 2, bh = sh + bez * 2 + 12, baseY = by + bh, baseW = bw + 190, baseH = 28;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(W / 2, 560 + rise); ctx.scale(s, s); ctx.translate(-W / 2, -560);
+  const body = () => {
+    const lid = ctx.createLinearGradient(0, by, 0, by + bh); lid.addColorStop(0, "#1a2026"); lid.addColorStop(1, "#0d1115");
+    rr(ctx, bx, by, bw, bh, 30); ctx.fillStyle = lid; ctx.fill(); ctx.strokeStyle = "rgba(220,240,235,0.2)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); rr(ctx, lx, ly, sw, sh, 9); ctx.clip();
+    if (t < SCREEN_T0) ctx.drawImage(FR[0], lx, ly, sw, sh); else screenAt(recAt(t), lx, ly, sw, sh);
+    const sheen = ctx.createLinearGradient(lx, ly, lx + sw * 0.6, ly + sh); sheen.addColorStop(0, "rgba(255,255,255,0.06)"); sheen.addColorStop(0.45, "rgba(255,255,255,0)"); ctx.fillStyle = sheen; ctx.fillRect(lx, ly, sw, sh);
+    ctx.restore();
+    const bg = ctx.createLinearGradient(0, baseY, 0, baseY + baseH); bg.addColorStop(0, "#c9d3d8"); bg.addColorStop(0.2, "#7f8b92"); bg.addColorStop(1, "#262c31");
+    ctx.beginPath(); ctx.moveTo(W / 2 - bw / 2 - 6, baseY); ctx.lineTo(W / 2 + bw / 2 + 6, baseY); ctx.lineTo(W / 2 + baseW / 2, baseY + baseH - 8); ctx.quadraticCurveTo(W / 2 + baseW / 2, baseY + baseH, W / 2 + baseW / 2 - 20, baseY + baseH); ctx.lineTo(W / 2 - baseW / 2 + 20, baseY + baseH); ctx.quadraticCurveTo(W / 2 - baseW / 2, baseY + baseH, W / 2 - baseW / 2, baseY + baseH - 8); ctx.closePath();
+    ctx.fillStyle = bg; ctx.fill(); ctx.fillStyle = "rgba(20,24,28,0.9)"; rr(ctx, W / 2 - 110, baseY, 220, 9, 4); ctx.fill();
+  };
+  ctx.save(); ctx.shadowColor = "rgba(62,230,168,0.5)"; ctx.shadowBlur = 90; rr(ctx, bx, by, bw, bh, 30); ctx.fillStyle = "#0d1115"; ctx.fill(); ctx.restore();
+  body();
+  glow(W / 2, baseY + baseH + 4, baseW / 2 + 40, 26, "rgba(0,0,0,0.85)");
+  const line = ctx.createLinearGradient(W / 2 - baseW / 2, 0, W / 2 + baseW / 2, 0); line.addColorStop(0, "rgba(62,230,168,0)"); line.addColorStop(0.5, "rgba(170,255,225,0.5)"); line.addColorStop(1, "rgba(62,230,168,0)");
+  ctx.fillStyle = line; ctx.fillRect(W / 2 - baseW / 2, baseY + baseH + 1, baseW, 2);
+  ctx.restore();
+}
+
+function draw(t) {
+  ctx.filter = "none";
+  if (t < TITLE_END + 0.4) {
+    backdrop(0.25 * ease(t / 2));
+    const a = ease((t - 0.3) / 0.9) * (1 - ease((t - TITLE_END + 0.3) / 0.5));
+    ctx.save(); ctx.globalAlpha = a; const s = 180; ctx.drawImage(IMG.knot, W / 2 - s / 2, 300, s, s); ctx.restore();
+    reveal("Watch it work.", W / 2, 600, t, 0.8, TITLE_END + 0.2, { size: 120 });
+    sans("A real, unedited run of Nexa Studio", W / 2, 700, { alpha: fadeIO(t, 1.6, TITLE_END + 0.2, 0.5), size: 26 });
+  }
+  if (t >= TITLE_END && t < END_T + 0.3) {
+    const k = ease((t - TITLE_END) / 1.2);
+    backdrop(k);
+    const push = 1 + 0.06 * easeIO((t - SCREEN_T0) / (SCREEN_T1 - SCREEN_T0));
+    const out = 1 - ease((t - (END_T - 0.6)) / 0.6);
+    laptop(t, 0.94 * push, 90 * (1 - ease((t - TITLE_END) / 1.1)), k * out);
+    // caption under the laptop, following the real recording
+    if (t > SCREEN_T0 - 0.2) {
+      const ms = recAt(t); let ci = 0; CAPTIONS.forEach((c, i) => { if (ms >= c[0]) ci = i; });
+      const start = SCREEN_T0 + (CAPTIONS[ci][0] / (REC.times[REC.times.length - 1] || 1)) * (SCREEN_T1 - SCREEN_T0);
+      const next = ci + 1 < CAPTIONS.length ? SCREEN_T0 + (CAPTIONS[ci + 1][0] / (REC.times[REC.times.length - 1] || 1)) * (SCREEN_T1 - SCREEN_T0) : END_T;
+      const a = fadeIO(t, start, next, 0.35) * out;
+      serif(CAPTIONS[ci][1], W / 2, 1012 + (1 - ease((t - start) / 0.5)) * 10, { size: 52, alpha: a, italic: ci === CAPTIONS.length - 1, color: ci === CAPTIONS.length - 1 ? MINT : INK });
+    }
+  }
+  if (t >= END_T) {
+    const k = t - END_T; backdrop(0.6);
+    ctx.save(); ctx.globalAlpha = ease(k / 0.8); const s = 220; ctx.drawImage(IMG.knot, W / 2 - s / 2, 230, s, s); ctx.restore();
+    reveal("Hand over a goal.", W / 2, 560, t, END_T + 0.3, 99, { size: 104 });
+    reveal("Get finished work.", W / 2, 670, t, END_T + 0.9, 99, { size: 104, italic: true, color: MINT });
+    sans("NEXAAGENTS.DEV", W / 2, 800, { size: 28, weight: 600, color: "rgba(240,244,246,0.9)", alpha: ease((k - 1.6) / 0.7), track: 6 });
+    sans("Free in your browser, no account needed", W / 2, 850, { size: 22, alpha: ease((k - 2.0) / 0.7) });
+    const end = clamp01((t - (TOTAL - 0.8)) / 0.8); if (end > 0) { ctx.fillStyle = `rgba(0,0,0,${end})`; ctx.fillRect(0, 0, W, H); }
+  }
+  ctx.save(); ctx.globalCompositeOperation = "overlay"; ctx.translate(-Math.floor(Math.random() * 256), -Math.floor(Math.random() * 256)); ctx.fillStyle = ctx.createPattern(IMG.grain, "repeat"); ctx.fillRect(0, 0, W + 256, H + 256); ctx.restore();
+}
+
+// ---------- score ----------
+async function score() {
+  const ac = new OfflineAudioContext(2, SR * TOTAL, SR);
+  const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const noise = ac.createBuffer(1, SR * 2, SR); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const master = ac.createGain(); master.gain.value = 2.0;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 2.5; comp.attack.value = 0.02; comp.release.value = 0.4;
+  const lim = ac.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
+  master.connect(comp); comp.connect(lim); lim.connect(ac.destination);
+  const ir = ac.createBuffer(2, SR * 4, SR); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { lp = lp * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = lp * Math.pow(1 - i / d.length, 2.6); } }
+  const hall = ac.createConvolver(); hall.buffer = ir; const ho = ac.createGain(); ho.gain.value = 0.8; hall.connect(ho); ho.connect(master);
+  const send = (n, a) => { const g = ac.createGain(); g.gain.value = a; n.connect(g); g.connect(hall); };
+  const noiseSrc = (t, dur) => { const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; s.start(t, Math.random()); s.stop(t + dur); return s; };
+  function piano(t, m, vel = 0.2, pan = 0, len = 1) {
+    const f = N(m), out = ac.createGain(), p = ac.createStereoPanner(); out.gain.value = vel; p.pan.value = pan; out.connect(p); p.connect(master); send(p, 0.5);
+    const tone = ac.createBiquadFilter(); tone.type = "lowpass"; tone.frequency.setValueAtTime(Math.min(9000, f * 9), t); tone.frequency.exponentialRampToValueAtTime(Math.max(400, f * 2), t + 2.2 * len); tone.connect(out);
+    for (let n = 1; n <= 7; n++) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * n * Math.sqrt(1 + 0.0004 * n * n); const amp = 1 / Math.pow(n, 1.4), dec = Math.max(0.5, (3.8 - 0.42 * n) * (f < 260 ? 1.3 : 1)) * len;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(amp, t + 0.004); g.gain.exponentialRampToValueAtTime(amp * 0.35, t + 0.18); g.gain.exponentialRampToValueAtTime(0.0001, t + dec); o.connect(g); g.connect(tone); o.start(t); o.stop(t + dec + 0.05); }
+  }
+  function pad(t0, t1, ms, g = 0.014, cut = 1400) {
+    const f = ac.createBiquadFilter(), a = ac.createGain(); f.type = "lowpass"; f.frequency.value = cut; a.gain.setValueAtTime(0.0001, t0); a.gain.linearRampToValueAtTime(g, t0 + 0.9); a.gain.setValueAtTime(g, t1); a.gain.linearRampToValueAtTime(0.0001, t1 + 1.4);
+    f.connect(a); a.connect(master); send(a, 0.7);
+    const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 5; lg.gain.value = 6; lfo.connect(lg); lfo.start(t0); lfo.stop(t1 + 1.5);
+    for (const m of ms) for (const det of [-6, 0, 6]) { const o = ac.createOscillator(), p = ac.createStereoPanner(); o.type = "sawtooth"; o.frequency.value = N(m); o.detune.value = det; lg.connect(o.detune); p.pan.value = det / 10; o.connect(p); p.connect(f); o.start(t0); o.stop(t1 + 1.5); }
+  }
+  function pulse(t, g = 0.26) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.setValueAtTime(75, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.22); a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g, t + 0.008); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.55); o.connect(a); a.connect(master); o.start(t); o.stop(t + 0.6); }
+  function hat(t, g = 0.025) { const n = noiseSrc(t, 0.1), f = ac.createBiquadFilter(), a = ac.createGain(); f.type = "highpass"; f.frequency.value = 7500; a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g, t + 0.01); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); n.connect(f); f.connect(a); a.connect(master); }
+  function ping(t, m, g = 0.05, pan = 0) { const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(master); send(p, 0.8); for (const [r, amp, d] of [[1, 1, 1.6], [2.76, 0.3, 0.8]]) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = N(m) * r; a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g * amp, t + 0.003); a.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(a); a.connect(p); o.start(t); o.stop(t + d + 0.05); } }
+  function air(tEnd, dur, g) { const t = tEnd - dur, n = noiseSrc(t, dur + 0.8), f = ac.createBiquadFilter(), a = ac.createGain(); f.type = "bandpass"; f.Q.value = 1; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(6000, tEnd); a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(g, tEnd); a.gain.exponentialRampToValueAtTime(0.0001, tEnd + 0.6); n.connect(f); f.connect(a); a.connect(master); send(a, 0.5); }
+  function boom(t, g = 0.45) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + 1.8); a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g, t + 0.02); a.gain.exponentialRampToValueAtTime(0.0001, t + 3.5); o.connect(a); a.connect(master); o.start(t); o.stop(t + 3.6); }
+
+  // D major, one chord every two seconds (four beats at one hundred and twenty BPM)
+  const BAR = 2, CH = [{ r: 38, v: [54, 57, 62, 66], m: [74, 78, 81, 78] }, { r: 35, v: [54, 59, 62, 66], m: [71, 74, 78, 74] }, { r: 31, v: [55, 59, 62, 67], m: [71, 74, 79, 74] }, { r: 33, v: [52, 57, 61, 64], m: [69, 73, 76, 73] }];
+  for (const [t, m, v] of [[0.8, 74, 0.18], [1.6, 78, 0.14], [2.4, 81, 0.13]]) piano(t, m, v, 0.1, 1.3);
+  piano(0.8, 50, 0.15, -0.2, 1.6); pad(0.6, TITLE_END + 0.4, [54, 57, 62], 0.012, 1000);
+  air(SCREEN_T0 - 0.2, 1.2, 0.05);
+  for (let b = 0; b * BAR + SCREEN_T0 - 1 < END_T - 0.2; b++) {
+    const t0 = SCREEN_T0 - 1 + b * BAR, ch = CH[b % 4], dense = t0 > 10;
+    pad(t0, t0 + BAR, ch.v, 0.014 + Math.min(0.012, b * 0.0012), 1200 + Math.min(1600, b * 150));
+    piano(t0, ch.r + 12, 0.13, -0.25, 1.2);
+    for (let t = t0, i = 0; t < t0 + BAR - 0.01 && t < END_T - 0.2; t += dense ? 0.25 : 0.5, i++) piano(t, ch.m[i % 4], i % 2 ? 0.07 : 0.11, ((i % 4) - 1.5) / 4, 0.7);
+    if (t0 >= SCREEN_T0) for (let t = t0; t < Math.min(t0 + BAR, END_T - 0.2); t += 0.5) { pulse(t, 0.22); hat(t + 0.25); }
+  }
+  // a soft ping each time the caption changes
+  const last = REC.times[REC.times.length - 1] || 1;
+  CAPTIONS.forEach((c, i) => ping(SCREEN_T0 + (c[0] / last) * (SCREEN_T1 - SCREEN_T0), [81, 83, 86, 88, 90, 93][i], 0.045, (i - 2.5) / 3));
+  air(END_T, 1.4, 0.06); boom(END_T + 0.05, 0.5);
+  for (const m of [38, 50, 57, 62, 66, 69, 74]) piano(END_T + 0.05, m, 0.17, (m - 60) / 30, 2);
+  pad(END_T, TOTAL - 1.3, [50, 57, 62, 66, 69], 0.028, 2600); pad(END_T, TOTAL - 1.3, [26, 38], 0.02, 500);
+  for (const [t, m] of [[END_T + 1.3, 78], [END_T + 2.3, 81], [END_T + 3.3, 86]]) piano(t, m, 0.1, 0.2, 1.5);
+  master.gain.setValueAtTime(2.0, TOTAL - 1.5); master.gain.linearRampToValueAtTime(0.0001, TOTAL - 0.05);
+  return await ac.startRendering();
+}
+
+// ---------- render ----------
+window.status = "loading";
+(async () => {
+  try {
+    for (const f of [`400 96px ${SERIF}`, `italic 400 96px ${SERIF}`, "500 26px Inter", "600 28px Inter"]) await document.fonts.load(f);
+    await loadAll();
+    draw(16); window.poster = cv.toDataURL("image/png");
+    const fm = location.hash.match(/frames=([0-9.,]+)/);
+    if (fm) { window.frames = fm[1].split(",").map(Number).map((t) => { draw(t); return cv.toDataURL("image/jpeg", 0.85); }); window.status = "frames"; return; }
+    window.status = "audio";
+    const audio = await score();
+    for (let c = 0; c < 2; c++) { const d = audio.getChannelData(c); for (let i = 0; i < d.length; i++) { const x = d[i], a = Math.abs(x); if (a > 0.75) d[i] = Math.sign(x) * (0.75 + 0.22 * Math.tanh((a - 0.75) / 0.22)); } }
+    { const L = audio.getChannelData(0), R = audio.getChannelData(1); let peak = 0; const rms = []; for (let s = 0; s < TOTAL; s += 4) { let acc = 0, n = 0; for (let i = s * SR; i < Math.min(L.length, (s + 4) * SR); i++) { const v = (L[i] + R[i]) / 2; acc += v * v; n++; peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i])); } rms.push(Math.round(20 * Math.log10(Math.sqrt(acc / n) + 1e-9))); } window.levels = { peak: Math.round(peak * 1000) / 1000, rms }; }
+    const aCfg = { codec: "mp4a.40.2", sampleRate: SR, numberOfChannels: 2, bitrate: 192000 };
+    if (!(await AudioEncoder.isConfigSupported(aCfg)).supported) throw new Error("no aac encoder");
+    window.audioCodec = "aac";
+    const vCfg = { codec: "avc1.640028", width: W, height: H, bitrate: 12_000_000, framerate: FPS, bitrateMode: "variable", latencyMode: "quality", avc: { format: "avc" } };
+    const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: "avc", width: W, height: H, frameRate: FPS }, audio: { codec: "aac", numberOfChannels: 2, sampleRate: SR }, fastStart: "in-memory", firstTimestampBehavior: "offset" });
+    let err = null;
+    const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => { err = String(e); } }); aenc.configure(aCfg);
+    const venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => { err = String(e); } }); venc.configure(vCfg);
+    const L = audio.getChannelData(0), R = audio.getChannelData(1); let aPos = 0;
+    const pushAudioUntil = (sec) => { const end = Math.min(L.length, Math.round(sec * SR)); while (aPos < end) { const n = Math.min(4800, L.length - aPos), buf = new Float32Array(n * 2); buf.set(L.subarray(aPos, aPos + n), 0); buf.set(R.subarray(aPos, aPos + n), n); const ad = new AudioData({ format: "f32-planar", sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(aPos / SR * 1e6), data: buf }); aenc.encode(ad); ad.close(); aPos += n; } };
+    const frames = TOTAL * FPS; window.status = "encoding";
+    for (let f = 0; f < frames; f++) {
+      draw(f / FPS);
+      const vf = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+      venc.encode(vf, { keyFrame: f % FPS === 0 }); vf.close(); pushAudioUntil((f + 1) / FPS);
+      if (venc.encodeQueueSize > 6) await new Promise((r) => venc.addEventListener("dequeue", r, { once: true }));
+      if (err) throw new Error(err); window.progress = f / frames;
+    }
+    pushAudioUntil(TOTAL + 1); await venc.flush(); await aenc.flush(); muxer.finalize();
+    window.out = new Uint8Array(muxer.target.buffer); window.status = "done";
+  } catch (e) { window.status = "error: " + (e && e.message || e); }
+})();
+window.chunk = (i, size) => { const a = window.out.subarray(i, i + size); let s = ""; for (let j = 0; j < a.length; j += 0x8000) s += String.fromCharCode.apply(null, a.subarray(j, j + 0x8000)); return btoa(s); };
+</script>
+</body></html>
