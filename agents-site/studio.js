@@ -234,7 +234,7 @@
     return `<div class="msg bot" data-id="${m.id}">${avatar(a)}<div class="body">
       <div class="who">${esc(a.name)}<span>· ${when(m.ts)}${m.ai ? ` · ${icon("sparkle")} ${esc(m.ai)}` : ""}</span></div>
       ${m.task ? taskSumHtml(m) : m.steps && m.steps.length ? stepsHtml(m.steps) : ""}
-      ${m.market ? (m.brief ? briefRowsHtml(m.market) : marketCardsHtml(m.market)) : ""}${m.images ? genImgHtml(m.images) : ""}<div class="md">${md(m.text)}</div>${chartHtml(m.chart)}${m.refs && m.refs.length ? `<div class="doc-refs"><span class="dr-l">From your documents</span>${m.refs.slice(0, 4).map((r) => `<span class="dr">${icon("file")}${esc(r)}</span>`).join("")}</div>` : ""}
+      ${m.market ? (m.brief ? briefRowsHtml(m.market) : marketCardsHtml(m.market)) : ""}${m.earnings ? earningsHtml(m.earnings) : ""}${m.images ? genImgHtml(m.images) : ""}<div class="md">${md(m.text)}</div>${chartHtml(m.chart)}${m.refs && m.refs.length ? `<div class="doc-refs"><span class="dr-l">From your documents</span>${m.refs.slice(0, 4).map((r) => `<span class="dr">${icon("file")}${esc(r)}</span>`).join("")}</div>` : ""}
       <div class="actions">
         <button class="act" data-act="copy">${icon("copy")}<span>Copy</span></button>
         <button class="act" data-act="listen" aria-label="Read this reply aloud">${icon("volume")}<span>Listen</span></button>
@@ -390,7 +390,8 @@
     // Source chips only for documents the answer really cites, like "(from menu.pdf)".
     const refs = (aiText !== null ? (AI.lastRefs || []).filter((r) => finalText.toLowerCase().includes(r.toLowerCase())) : result.refs) || [];
     const market = aiText !== null ? AI.lastMarket : null; AI.lastMarket = null;
-    msgs.push({ id: uid(), role: "bot", text: finalText, steps: result.steps, chart: finished ? result.chart : null, ts: Date.now(), ...(aiText !== null ? { ai: AI.label } : {}), ...(refs && refs.length ? { refs } : {}), ...(market ? { market } : {}), ...(genImages.length ? { images: genImages } : {}), ...(aiNext && aiNext.length ? { next: aiNext } : {}), ...(aiRemember && !aboutHas(aiRemember) ? { remember: aiRemember } : {}) });
+    const earningsData = aiText !== null ? AI.lastEarnings : null; AI.lastEarnings = null;
+    msgs.push({ id: uid(), role: "bot", text: finalText, steps: result.steps, chart: finished ? result.chart : null, ts: Date.now(), ...(aiText !== null ? { ai: AI.label } : {}), ...(refs && refs.length ? { refs } : {}), ...(market ? { market } : {}), ...(earningsData ? { earnings: earningsData } : {}), ...(genImages.length ? { images: genImages } : {}), ...(aiNext && aiNext.length ? { next: aiNext } : {}), ...(aiRemember && !aboutHas(aiRemember) ? { remember: aiRemember } : {}) });
 
     // Tasks come from the user's own list (parsed locally), so they are added the same way with or without AI.
     if (finished && local.tasks && local.tasks.length) {
@@ -888,7 +889,9 @@
         <form class="task-add" id="watchForm"><input id="watchInput" placeholder="Add a ticker, like NVDA" autocomplete="off" autocapitalize="characters" maxlength="10" /><button>Add</button></form>
         ${list.length ? `<div class="watch-list">${list.map((t) => `<span class="watch-chip" data-sym="${esc(t)}"><b>${esc(t)}</b><button type="button" data-wdel aria-label="Remove ${esc(t)}">${icon("x")}</button></span>`).join("")}</div>
         <button type="button" class="watch-go" id="briefBtn" ${busy ? "disabled" : ""}>${icon("sparkle")}<span>Brief me</span></button>
+        <div class="earn-up" id="earnUp"><span class="eu-title">Upcoming earnings</span><span class="eu-load">Checking report dates…</span></div>
         <p class="watch-note">Live data from Finnhub. Information, not financial advice.</p>` : `<div class="ws-empty"><span class="e">${icon("sage")}</span>Add up to eight US tickers, then tap Brief me for a quick update on all of them.</div>`}`;
+      if (list.length) loadUpcomingEarnings(list);
     } else if (state.wsTab === "history") {
       body.innerHTML = `<label class="hist-search">${icon("search")}<input id="histQ" type="search" placeholder="Search your chats…" autocomplete="off" /></label><div id="histList">${historyListHtml("")}</div>`;
     } else {
@@ -972,6 +975,17 @@
     if (state.agent !== tp.agent || state.view !== "chat") setView("chat", tp.agent);
     await runTaskGoal(tp.goal, { mode: tp.mode, track: tp });
     save(); renderWs();
+  }
+  // Upcoming earnings for the watchlist, cached for ten minutes per set of tickers.
+  const earnCache = { key: "", at: 0, list: null };
+  async function loadUpcomingEarnings(list) {
+    const key = list.slice().sort().join(","), box = () => $("#earnUp");
+    const paint = (rows) => { const b = box(); if (!b) return;
+      const up = (rows || []).filter((e) => e.next).sort((a, c) => a.next.date.localeCompare(c.next.date));
+      b.innerHTML = `<span class="eu-title">Upcoming earnings</span>` + (up.length ? up.map((e) => `<div class="eu-row"><b>${esc(e.symbol)}</b><span>${esc(fmtDate(e.next.date))}</span><small>${esc(e.next.hour || "time not set")}</small></div>`).join("") : `<span class="eu-load">No reports scheduled in the next few months.</span>`); };
+    if (earnCache.key === key && Date.now() - earnCache.at < 600000 && earnCache.list) return paint(earnCache.list);
+    try { const r = await fetch("/api/earnings?symbols=" + encodeURIComponent(key)); const j = await r.json(); if (!r.ok) throw new Error(j.error); earnCache.key = key; earnCache.at = Date.now(); earnCache.list = j.earnings || []; paint(earnCache.list); }
+    catch { const b = box(); if (b) b.innerHTML = `<span class="eu-title">Upcoming earnings</span><span class="eu-load">Report dates are not available right now.</span>`; }
   }
   // Watchlist brief: live quotes and headlines for every ticker, summed up by Scout as a normal chat reply.
   async function runBrief() {
@@ -1470,6 +1484,20 @@
         <div class="mk-foot">Live market data · not financial advice</div></div>`;
     }).join("")}</div>`;
   }
+  function readJsonHeader(r, name) {
+    const raw = r.headers.get(name); if (!raw) return null;
+    try { const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)); const v = JSON.parse(new TextDecoder().decode(bytes)); return Array.isArray(v) && v.length ? v.slice(0, 2) : null; } catch { return null; }
+  }
+  const fmtDate = (d) => { try { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }); } catch { return d; } };
+  // Earnings: the last four quarters (actual vs estimate) and the next report date, straight from Finnhub.
+  function earningsHtml(list) {
+    const ok = (Array.isArray(list) ? list : []).filter((e) => e && typeof e.symbol === "string").slice(0, 2);
+    if (!ok.length) return "";
+    const n = (v) => (typeof v === "number" ? v.toFixed(2) : "—");
+    return ok.map((e) => `<div class="earn"><div class="earn-head"><span class="mk-live">Earnings</span><b>${esc(e.symbol)}</b>${e.next ? `<span class="earn-next">Next report ${esc(fmtDate(e.next.date))}${e.next.hour ? " · " + esc(e.next.hour) : ""}${typeof e.next.epsEstimate === "number" ? " · EPS est. " + n(e.next.epsEstimate) : ""}</span>` : ""}</div>
+      ${(e.history || []).length ? `<table><thead><tr><th>Quarter</th><th>Estimate</th><th>Actual</th><th>Result</th></tr></thead><tbody>${e.history.map((q) => { const beat = typeof q.actual === "number" && typeof q.estimate === "number" ? q.actual >= q.estimate : null; return `<tr><td>Q${esc(String(q.quarter))} ${esc(String(q.year))}</td><td>${n(q.estimate)}</td><td>${n(q.actual)}</td><td>${beat === null ? "—" : `<span class="${beat ? "up" : "down"}">${beat ? "Beat" : "Miss"}${typeof q.surprisePct === "number" ? " " + (q.surprisePct >= 0 ? "+" : "") + q.surprisePct.toFixed(1) + "%" : ""}</span>`}</td></tr>`; }).join("")}</tbody></table>` : ""}
+      <div class="cmp-foot">Finnhub data, EPS per share, information not advice</div></div>`).join("");
+  }
   function readMarketHeader(r) {
     const raw = r.headers.get("x-market");
     if (!raw) return null;
@@ -1501,6 +1529,8 @@
       if (left !== null) AI.left = Number(left);
       AI.lastMarket = readMarketHeader(r);
       if (AI.lastMarket) body.insertAdjacentHTML("beforebegin", marketCardsHtml(AI.lastMarket));
+      AI.lastEarnings = readJsonHeader(r, "x-earnings");
+      if (AI.lastEarnings) body.insertAdjacentHTML("beforebegin", earningsHtml(AI.lastEarnings));
       const type = r.headers.get("content-type") || "";
       if (type.includes("application/json")) {
         const j = await r.json().catch(() => ({}));

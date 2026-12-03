@@ -88,6 +88,10 @@ Runs an autonomous task or deep research and streams newline-delimited JSON.
 
 Tracked topics send two optional fields with `POST /api/task`: `previous` (the earlier report, up to six thousand characters) and `previousAt` (its date). The new report then starts with what changed since that report.
 
+## `GET /api/earnings?symbols=NVDA,AAPL`
+
+Up to eight US tickers. Returns `{ "earnings": [{ "symbol", "next": { "date", "hour", "quarter", "year", "epsEstimate", "revenueEstimate" } | null, "history": [{ "quarter", "year", "actual", "estimate", "surprisePct" }] }] }` from Finnhub. Stock chats that mention earnings or results get the same data in an `X-Earnings` header (base64 JSON) and as a card in Studio.
+
 ## `POST /api/extract`
 
 Turns a PDF or a photo of a page into plain text for a knowledge agent.
