@@ -340,7 +340,7 @@ const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); 
  * Runs one task ("task" = quick autonomous task, "deep" = deep research).
  * `emit(event)` receives progress events. Throws { code } only when nothing useful could be produced.
  */
-export async function runTask({ persona, goal, emit, signal, mode = "task" }) {
+export async function runTask({ persona, goal, emit, signal, mode = "task", writeNote = "" }) {
   if (!process.env.GEMINI_API_KEY) throw Object.assign(new Error("no key"), { code: "no_ai" });
   const cfg = MODES[mode] || MODES.task;
   const started = Date.now();
@@ -468,7 +468,7 @@ export async function runTask({ persona, goal, emit, signal, mode = "task" }) {
   if (!finalText) {
     aborted();
     emit({ type: "writing" });
-    const nudge = { text: "Research is complete. Write the final report now, following the report and formatting rules exactly. Do not call any tools." };
+    const nudge = { text: "Research is complete. Write the final report now, following the report and formatting rules exactly. Do not call any tools." + (writeNote ? " " + writeNote : "") };
     const tail = contents[contents.length - 1];
     if (tail.role === "user") tail.parts.push(nudge); else contents.push({ role: "user", parts: [nudge] });
     const body = {

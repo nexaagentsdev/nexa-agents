@@ -240,7 +240,7 @@
         <button class="act" data-act="listen" aria-label="Read this reply aloud">${icon("volume")}<span>Listen</span></button>
         <button class="act" data-act="save">${icon("star")}<span>Save</span></button>
         <button class="act" data-act="image">${icon("image")}<span>Image</span></button>
-        ${m.task ? `<button class="act act-share" data-act="sharerep">${icon("share")}<span>${m.shared ? "Copy link" : "Share"}</span></button><button class="act" data-act="pdf">${icon("download")}<span>PDF</span></button><button class="act" data-act="report">${icon("edit")}<span>Markdown</span></button>${tableRows(m.text).length ? `<button class="act" data-act="csv">${icon("grid")}<span>CSV</span></button>` : ""}` : ""}
+        ${m.task ? `<button class="act act-track" data-act="track">${icon("refresh")}<span>${(state.topics || []).some((x) => x.goal === m.task.goal) ? "Tracking" : "Track"}</span></button>` : ""}${m.task ? `<button class="act act-share" data-act="sharerep">${icon("share")}<span>${m.shared ? "Copy link" : "Share"}</span></button><button class="act" data-act="pdf">${icon("download")}<span>PDF</span></button><button class="act" data-act="report">${icon("edit")}<span>Markdown</span></button>${tableRows(m.text).length ? `<button class="act" data-act="csv">${icon("grid")}<span>CSV</span></button>` : ""}` : ""}
         ${isLast ? `<button class="act" data-act="regen">${icon("refresh")}<span>Regenerate</span></button>` : ""}
       </div>
       ${m.remember ? `<div class="mem-chip" data-mid="${m.id}"><span class="mc-ic">${icon("sparkle")}</span><span class="mc-t"><b>Remember this?</b> ${esc(m.remember)}</span><button class="mc-save" data-mem="save">Save</button><button class="mc-x" data-mem="skip" aria-label="Not now">${icon("x")}</button></div>` : ""}
@@ -268,7 +268,7 @@
     $("#thread").innerHTML = msgs.map((m, i) => {
       if (m.role === "user" && m.file && (m.file.kind === "pdf" || m.file.kind === "image")) { lastUser = "\u0000file"; const th = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.file.thumb || "") ? m.file.thumb : ""; return `<div class="msg user"><div class="bubble att"><div class="att-file">${th ? `<img class="att-img" src="${th}" alt="" />` : `<span class="att-ico">${icon(m.file.kind === "pdf" ? "file" : "image")}</span>`}<span><b>${esc(m.file.name)}</b><small>${m.file.kind === "pdf" ? "PDF document" : "Image"}</small></span></div>${m.text ? `<div class="att-q">${esc(m.text)}</div>` : ""}</div></div>`; }
       if (m.role === "user" && m.file) { lastUser = ""; return `<div class="msg user"><div class="bubble file"><span class="fi">${icon(m.file.kind === "data" ? "grid" : "file")}</span><span><b>${esc(m.file.name)}</b><small>${m.file.kind === "data" ? "Data file" : "Text file"}</small></span></div></div>`; }
-      if (m.role === "user" && m.task) { lastUser = ""; return `<div class="msg user"><div class="bubble task-goal"><span class="tg">${icon(m.mode === "deep" ? "layers" : "target")} ${m.mode === "deep" ? "Deep research" : "Task"}</span>${esc(m.text)}</div></div>`; }
+      if (m.role === "user" && m.task) { lastUser = ""; return `<div class="msg user"><div class="bubble task-goal"><span class="tg">${icon(m.mode === "deep" ? "layers" : "target")} ${m.update ? "Topic update" : m.mode === "deep" ? "Deep research" : "Task"}</span>${esc(m.text)}</div></div>`; }
       if (m.role === "user") { lastUser = m.text; const canEdit = i === lastUserIdx && !busy && !m.task; return `<div class="msg user" data-id="${m.id}">${canEdit ? `<button class="u-edit" data-uedit title="Edit and resend" aria-label="Edit your message">${icon("edit")}</button>` : ""}<div class="bubble">${esc(m.text)}</div></div>`; }
       return botHtml(m, a, i === lastBot && !busy, lastUser);
     }).join("");
@@ -462,6 +462,7 @@
     if (act.dataset.act === "image") openCard(m, state.agent);
     if (act.dataset.act === "listen") speakMsg(m, state.agent);
     if (act.dataset.act === "sharerep") shareReport(m, act);
+    if (act.dataset.act === "track") trackTopic(m);
     if (act.dataset.act === "pdf") printReport(m);
     if (act.dataset.act === "report") download(`nexa-report-${slug(reportTitle(m.text))}.md`, reportMarkdown(m));
     if (act.dataset.act === "csv") downloadCsv(`nexa-table-${slug(reportTitle(m.text))}.csv`, m.text);
@@ -612,7 +613,7 @@
   }
 
   const TOOL_ICON = { web_search: "search", read_page: "globe", calculate: "calc", market_data: "sage", write: "edit" };
-  async function runTaskGoal(goal, { regen = false, mode = curMode() } = {}) {
+  async function runTaskGoal(goal, { regen = false, mode = curMode(), track = null } = {}) {
     goal = goal.trim();
     if (mode === "chat") mode = "task";
     if (!goal || busy) return;
@@ -621,7 +622,7 @@
     if (isPaused(agentId)) { toast(`${a.name} is paused. Resume it to run tasks.`); return; }
     if (!AI.on) { toast(`The ${kind} need the live AI, which is not available right now.`); return; }
     const msgs = chat(agentId);
-    if (!regen) msgs.push({ id: uid(), role: "user", text: goal, task: true, mode, ts: Date.now() });
+    if (!regen) msgs.push({ id: uid(), role: "user", text: goal, task: true, mode, ts: Date.now(), ...(track ? { update: true } : {}) });
     save(); renderThread();
     setBusy(true); stopFlag = false;
 
@@ -691,7 +692,8 @@
     try {
       const token = await Cloud.token();
       const about = aboutText();
-      const payload = a.custom ? { agentId: "custom", agent: sanitizeAgent(a.def), goal, mode, ...(about ? { about } : {}) } : { agentId, goal, mode, ...(about ? { about } : {}) };
+      const prev = track && track.lastText ? { previous: track.lastText.slice(0, 6000), previousAt: new Date(track.lastAt || Date.now()).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" }) } : {};
+      const payload = a.custom ? { agentId: "custom", agent: sanitizeAgent(a.def), goal, mode, ...prev, ...(about ? { about } : {}) } : { agentId, goal, mode, ...prev, ...(about ? { about } : {}) };
       const r = await fetch("/api/task", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(payload), signal: ctrl.signal });
       if ((r.headers.get("content-type") || "").includes("application/json")) { const j = await r.json().catch(() => ({})); throw Object.assign(new Error(j.error || "failed"), { code: j.error || "unavailable" }); }
       if (!r.ok || !r.body) throw Object.assign(new Error("failed"), { code: "unavailable" });
@@ -735,7 +737,9 @@
         : streamed.trim() ? streamed.trim() + "\n\n(The connection dropped before the report was finished.)"
         : "I could not finish this because the AI is busy right now. Try again in a moment.";
     }
-    msgs.push({ id: uid(), role: "bot", text, ts: Date.now(), steps: log.concat(final ? ["Wrote the report"] : []), ...(final ? { task: { goal, plan, mode, sources: final.sources || [] }, ai: AI.label } : {}) });
+    const botMsg = { id: uid(), role: "bot", text, ts: Date.now(), steps: log.concat(final ? ["Wrote the report"] : []), ...(final ? { task: { goal, plan, mode, sources: final.sources || [] }, ai: AI.label } : {}), ...(track && final ? { topic: track.id } : {}) };
+    msgs.push(botMsg);
+    if (track && final) { const tp = (state.topics || []).find((x) => x.id === track.id); if (tp) { tp.lastText = hideMeta(text).slice(0, 6000); tp.lastAt = Date.now(); tp.runs = (tp.runs || 1) + 1; } }
     setBusy(false);
     save();
     if (state.agent === agentId && state.view === "chat") renderThread();
@@ -873,6 +877,11 @@
         return `<div class="saved" data-sid="${s.id}"><button class="saved-head" data-open>${avatar(a)}<b>${esc(s.title)}</b><span style="color:var(--dim);font-size:11px">${when(s.ts)}</span></button>
           <div class="saved-body"><div class="md">${md(s.text)}</div>${chartHtml(s.chart)}<button class="act" data-s="copy">${icon("copy")}<span>Copy</span></button><button class="act" data-s="del">${icon("x")}<span>Remove</span></button></div></div>`;
       }).join("") : `<div class="ws-empty"><span class="e">${icon("star")}</span>Save any reply and it will live here.</div>`;
+    } else if (state.wsTab === "topics") {
+      const list = state.topics || [];
+      body.innerHTML = `<p class="watch-intro">Topics you follow. <b>Refresh</b> researches the question again from fresh sources and starts with <b>what changed</b> since your last report.</p>
+        ${list.length ? list.map((tp) => { const a = AGENTS[tp.agent] || AGENTS.scout; return `<div class="topic" data-tpid="${tp.id}"><div class="tp-head">${avatar(a)}<div class="tp-meta"><b>${esc(tp.goal)}</b><small>${tp.mode === "deep" ? "Deep research" : "Task"} · updated ${when(tp.lastAt)}</small></div></div><div class="tp-actions"><button type="button" class="watch-go tp-go" data-tprun ${busy ? "disabled" : ""}>${icon("refresh")}<span>Refresh</span></button><button type="button" class="tp-x" data-tpdel aria-label="Stop tracking">${icon("x")}</button></div></div>`; }).join("")
+        : `<div class="ws-empty"><span class="e">${icon("refresh")}</span>Run a task or deep research, then tap <b>Track</b> under the report. It will live here, ready to refresh.</div>`}`;
     } else if (state.wsTab === "watch") {
       const list = state.watchlist || [];
       body.innerHTML = `<p class="watch-intro">Follow the stocks you care about. <b>Brief me</b> pulls live prices and the latest headlines for each one, and Scout sums them up with sources.</p>
@@ -913,6 +922,13 @@
       if (b && s && b.dataset.s === "del") { state.saved = state.saved.filter((x) => x.id !== s.id); save(); renderWs(); toast("Removed"); }
       return;
     }
+    const tpEl = e.target.closest(".topic");
+    if (tpEl) {
+      const tp = (state.topics || []).find((x) => x.id === tpEl.dataset.tpid); if (!tp) return;
+      if (e.target.closest("[data-tpdel]")) { state.topics = state.topics.filter((x) => x.id !== tp.id); save(); renderWs(); toast("Stopped tracking"); return; }
+      if (e.target.closest("[data-tprun]")) return refreshTopic(tp);
+      return;
+    }
     const wdel = e.target.closest("[data-wdel]");
     if (wdel) { const sym = wdel.closest(".watch-chip").dataset.sym; state.watchlist = (state.watchlist || []).filter((x) => x !== sym); save(); return renderWs(); }
     if (e.target.closest("#briefBtn")) return runBrief();
@@ -939,6 +955,24 @@
     const v = $("#taskInput").value.trim(); if (!v) return;
     state.tasks.unshift({ id: uid(), text: v, done: false, agent: "you", ts: Date.now() }); save(); renderWs(); $("#taskInput").focus();
   });
+  // Tracked topics: save a report's question, then re-run it later and see what changed.
+  function trackTopic(m) {
+    if (!m.task || !m.task.goal) return;
+    const list = state.topics || (state.topics = []);
+    const have = list.find((x) => x.goal === m.task.goal);
+    if (have) { state.wsTab = "topics"; setWs(true); renderWs(); toast("Already tracking this topic"); return; }
+    if (list.length >= 12) { toast("You can track up to twelve topics. Remove one first."); return; }
+    list.unshift({ id: uid(), goal: m.task.goal, mode: m.task.mode === "deep" ? "deep" : "task", agent: state.agent, lastText: hideMeta(m.text).slice(0, 6000), lastAt: m.ts || Date.now(), runs: 1 });
+    save(); renderThread(); state.wsTab = "topics"; setWs(true); renderWs();
+    toast("Tracking. Refresh it any time from Topics");
+  }
+  async function refreshTopic(tp) {
+    if (busy) return;
+    if (!AGENTS[tp.agent]) tp.agent = "scout";
+    if (state.agent !== tp.agent || state.view !== "chat") setView("chat", tp.agent);
+    await runTaskGoal(tp.goal, { mode: tp.mode, track: tp });
+    save(); renderWs();
+  }
   // Watchlist brief: live quotes and headlines for every ticker, summed up by Scout as a normal chat reply.
   async function runBrief() {
     const list = (state.watchlist || []).slice(0, 8);
@@ -1401,9 +1435,29 @@
     return `<div class="brief-rows">${ok.map((x, i) => { const up = (x.changePct || 0) >= 0, cur = /^[A-Z]{3}$/.test(x.currency || "") ? x.currency : "USD";
       return `<div class="br ${up ? "up" : "down"}" style="animation-delay:${i * 60}ms"><b>${esc(x.symbol)}</b><span class="br-n">${esc(String(x.name || "").slice(0, 34))}</span><span class="br-p">${fmtMoney(x.price, cur)}</span>${typeof x.changePct === "number" ? `<span class="br-c">${up ? "+" : ""}${x.changePct.toFixed(2)}%</span>` : ""}</div>`; }).join("")}<div class="br-foot"><span class="mk-live">Live</span> Finnhub data, information not advice</div></div>`;
   }
+  // Two stocks side by side, straight from the live data. The year-high gap is computed here from the same numbers.
+  function compareHtml(pair) {
+    const [a, b] = pair, cur = (x) => (/^[A-Z]{3}$/.test(x.currency || "") ? x.currency : "USD");
+    const pct = (v) => (typeof v === "number" ? `<span class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "+" : ""}${v.toFixed(2)}%</span>` : "—");
+    const gap = (x) => (typeof x.week52High === "number" && x.week52High > 0 ? ((x.price / x.week52High) - 1) * 100 : null);
+    const rows = [
+      ["Price", (x) => fmtMoney(x.price, cur(x))],
+      ["Today", (x) => pct(x.changePct)],
+      ["Day range", (x) => (typeof x.low === "number" ? `${fmtMoney(x.low, cur(x))} – ${fmtMoney(x.high, cur(x))}` : "—")],
+      ["Year range", (x) => (typeof x.week52Low === "number" ? `${fmtMoney(x.week52Low, cur(x))} – ${fmtMoney(x.week52High, cur(x))}` : "—")],
+      ["From year high", (x) => pct(gap(x))],
+      ["Market cap", (x) => fmtBig(x.marketCap, cur(x))],
+      ["P/E", (x) => (typeof x.pe === "number" ? x.pe.toFixed(1) : "—")],
+    ];
+    return `<div class="cmp"><div class="cmp-head"><span class="mk-live">Live</span><b>${esc(a.symbol)}</b><span class="cmp-vs">vs</span><b>${esc(b.symbol)}</b></div>
+      <table><thead><tr><th></th><th>${esc(String(a.name || a.symbol).slice(0, 28))}</th><th>${esc(String(b.name || b.symbol).slice(0, 28))}</th></tr></thead>
+      <tbody>${rows.map(([l, fn]) => `<tr><td>${l}</td><td>${fn(a)}</td><td>${fn(b)}</td></tr>`).join("")}</tbody></table>
+      <div class="cmp-foot">Finnhub data, information not advice</div></div>`;
+  }
   function marketCardsHtml(list) {
     const ok = (Array.isArray(list) ? list : []).filter((s) => s && typeof s.price === "number" && typeof s.symbol === "string").slice(0, 2);
     if (!ok.length) return "";
+    if (ok.length === 2 && ok[0].symbol !== ok[1].symbol) return compareHtml(ok);
     return `<div class="mk-cards">${ok.map((s, i) => {
       const up = (s.changePct || 0) >= 0, cur = /^[A-Z]{3}$/.test(s.currency || "") ? s.currency : "USD";
       const hasRange = typeof s.week52High === "number" && typeof s.week52Low === "number" && s.week52High > s.week52Low;

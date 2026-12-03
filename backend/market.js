@@ -25,7 +25,7 @@ const COMMON = new Set("What Which Who How Why When Where Should Could Would Can
 const FINANCE = /\$[A-Za-z]{1,6}\b|\b(stocks?|shares?|share price|price|valuation|earnings|revenue|profit|dividends?|market cap|p\/?e|eps|ticker|invest(ing|ment|or)?|portfolio|buy|sell|bullish|bearish|overvalued|undervalued|outlook|rally|sell-?off|crash|etf|index fund|stock market|52[- ]week|analyst|guidance|quarter(ly)?|saham|harga|laporan keuangan|dividen|valuasi|emiten|investasi)\b/i;
 
 // A stock question: finance words, a $ticker, or a ticker written in capitals (checked later against real listings).
-export const looksFinancial = (text) => { const t = String(text || ""); return FINANCE.test(t) || [...t.matchAll(/([A-Z]{2,5})/g)].some((m) => !STOP.has(m[1])); };
+export const looksFinancial = (text) => { const t = String(text || ""); return FINANCE.test(t) || [...t.matchAll(/\b([A-Z]{2,5})\b/g)].some((m) => !STOP.has(m[1])); };
 
 // Brands that trade under another company name.
 const ALIASES = { GOOGLE: "GOOGL", YOUTUBE: "GOOGL", ALPHABET: "GOOGL", FACEBOOK: "META", INSTAGRAM: "META", WHATSAPP: "META", TOYOTA: "TM", COCA: "KO", COCACOLA: "KO", MCDONALDS: "MCD", WALMART: "WMT", DISNEY: "DIS", NIKE: "NKE" };

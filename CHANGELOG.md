@@ -1,5 +1,12 @@
 # Changelog
 
+## Track a topic and compare stocks
+
+- **Track a topic**: tap Track under any task or deep research report. It lives in the new Topics tab, and Refresh researches the question again from fresh sources, starting with **What changed since last time**
+- **Compare stocks**: ask about two companies, such as NVDA vs AMD, and get a live side by side table from Finnhub: price, today, day and year range, distance from the year high, market cap and P/E
+- Fixed: tickers written on their own (like NVDA) were not recognised as stock questions
+- Echo writes the whole reply, greeting included, in the customer's language
+
 ## Watchlist briefs
 
 - New **Watchlist** tab in the Studio workspace: add up to eight US tickers, then **Brief me** pulls live prices and the latest headlines for each and Scout sums them up, with one live row per ticker
