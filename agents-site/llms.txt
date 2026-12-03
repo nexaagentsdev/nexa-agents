@@ -14,6 +14,7 @@
 - Track a topic: save any report question and refresh it later; the new report starts with how it differs from the previous one. Differences can come from new sources as well as real changes.
 - Compare stocks: ask about two tickers (for example NVDA vs AMD) for a live side by side table from Finnhub.
 - Earnings radar: ask about a company's earnings for the last four quarters (actual vs estimate, beat or miss) and the next report date; the Watchlist tab lists upcoming earnings for every ticker you follow.
+- Robinhood Chain (chain ID 4663): ask Scout or Sage for network status, a transaction by hash, or a token contract. Read only over RPC, no wallet connection, no advice. Not affiliated with Robinhood.
 - Shareable reports: any finished task or deep research report can be published as a public read-only page with its sources. Example: https://nexaagents.dev/r/v6rwnjh
 - Health check: GET https://nexaagents.dev/api/health returns which services are connected.
 
