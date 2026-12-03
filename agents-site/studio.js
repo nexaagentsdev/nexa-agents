@@ -880,7 +880,7 @@
       }).join("") : `<div class="ws-empty"><span class="e">${icon("star")}</span>Save any reply and it will live here.</div>`;
     } else if (state.wsTab === "topics") {
       const list = state.topics || [];
-      body.innerHTML = `<p class="watch-intro">Topics you follow. <b>Refresh</b> researches the question again from fresh sources and starts with <b>what changed</b> since your last report.</p>
+      body.innerHTML = `<p class="watch-intro">Topics you follow. <b>Refresh</b> researches the question again from fresh sources and starts with <b>what is different</b> from your last report.</p>
         ${list.length ? list.map((tp) => { const a = AGENTS[tp.agent] || AGENTS.scout; return `<div class="topic" data-tpid="${tp.id}"><div class="tp-head">${avatar(a)}<div class="tp-meta"><b>${esc(tp.goal)}</b><small>${tp.mode === "deep" ? "Deep research" : "Task"} · updated ${when(tp.lastAt)}</small></div></div><div class="tp-actions"><button type="button" class="watch-go tp-go" data-tprun ${busy ? "disabled" : ""}>${icon("refresh")}<span>Refresh</span></button><button type="button" class="tp-x" data-tpdel aria-label="Stop tracking">${icon("x")}</button></div></div>`; }).join("")
         : `<div class="ws-empty"><span class="e">${icon("refresh")}</span>Run a task or deep research, then tap <b>Track</b> under the report. It will live here, ready to refresh.</div>`}`;
     } else if (state.wsTab === "watch") {
