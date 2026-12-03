@@ -93,7 +93,7 @@
   }
   const plain = (s) => s.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^>\s?/gm, "");
   // The AI ends replies with hidden lines: [[next: a | b | c]] and sometimes [[remember: ...]].
-  const META_LINE = /^[ \t]*\[\[(next|remember):[^\]\n]*\]\][ \t]*$/gim;
+  const META_LINE = /^[ \t]*\[\[(next|remember):.*$/gim; // the whole line, also when the model writes several blocks on it
   const hideMeta = (t) => t.replace(META_LINE, "").replace(/\[\[[^\]\n]*$/, "").replace(/\n{3,}/g, "\n\n").trimEnd();
   function parseReplyMeta(raw) {
     const next = [];
@@ -1491,7 +1491,7 @@
     const short = (x) => (x ? String(x).slice(0, 8) + "…" + String(x).slice(-6) : "—"), n = (x) => (typeof x === "number" ? x.toLocaleString("en-US") : "—");
     const rows = d.kind === "network" ? [["Latest block", n(d.block)], ["Transactions in block", n(d.txs)], ["Average block time", d.blockSeconds ? d.blockSeconds + " s" : "—"], ["Gas price", d.gasGwei ? d.gasGwei + " gwei" : "—"], ["Block time", d.time]]
       : d.kind === "tx" ? (d.found ? [["Status", d.status], ["Block", n(d.block)], ["Time", d.time || "—"], ["From", short(d.from)], ["To", d.creates ? "New contract" : short(d.to)], ["Value", d.valueEth + " ETH"], ["Fee", d.feeEth ? d.feeEth + " ETH" : "—"], ["Events", n(d.events)]] : [["Transaction", short(d.hash)], ["Result", "Not found"]])
-      : d.isToken ? [["Name", d.name], ["Symbol", d.symbol], ["Total supply", d.supply], ["Decimals", n(d.decimals)], ["Contract", short(d.address)], ["Read at block", n(d.block)]]
+      : d.isToken ? [["Name", d.name], ["Symbol", d.symbol], ["Total supply", d.supply], ["Decimals", n(d.decimals)], ["Contract", short(d.address)], ["Read at block", n(d.readAtBlock ?? d.block)]]
       : [["Address", short(d.address)], ["Result", d.contract ? "A contract, not a standard token" : "No contract here"]];
     return `<div class="cmp"><div class="cmp-head"><span class="mk-live">Live</span><b>${d.kind === "network" ? "Network" : d.kind === "tx" ? "Transaction" : "Token"}</b><span class="cmp-vs">Robinhood Chain</span></div><table><tbody>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${esc(String(b ?? "—"))}</td></tr>`).join("")}</tbody></table><div class="cmp-foot">Read only, straight from the network. Not affiliated with Robinhood</div></div>`;
   }
