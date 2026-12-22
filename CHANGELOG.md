@@ -1,5 +1,12 @@
 # Changelog
 
+## A clearer homepage
+
+- New headline: research any stock in plain words
+- **Try it live** in the hero: type or pick a US ticker and see revenue growth, net margin, P/E, the 52 week move, the last quarter against its estimate, the next report date and peers, straight from `/api/snapshot` and `/api/earnings`, with no account
+- The Live data section adds a **Company snapshot** card
+- In the Watchlist, tap a ticker to open its company snapshot in chat
+
 ## Company snapshot
 
 - Ask about a company's fundamentals, margins, valuation or peers and the reply opens with a **Snapshot** card from Finnhub: growth, profitability, valuation, balance sheet and risk, plus a table against up to three peers

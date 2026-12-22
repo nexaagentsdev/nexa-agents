@@ -288,3 +288,7 @@
 .snap-peers tr.me td { background: rgba(62,230,168,.07); }
 .snap .cmp-foot { padding: 8px 14px; font-size: 12px; color: var(--muted); border-top: 1px solid rgba(255,255,255,.06); }
 @media (max-width: 560px) { .snap-grid { grid-template-columns: 1fr; } .snap-peers th, .snap-peers td { padding: 8px 10px; } }
+
+.watch-snap { all: unset; cursor: pointer; display: inline-flex; align-items: center; border-radius: 6px; }
+.watch-snap:hover b { color: #9ff2cf; text-decoration: underline; text-underline-offset: 3px; }
+.watch-snap:focus-visible { outline: 2px solid rgba(62,230,168,.7); outline-offset: 2px; }

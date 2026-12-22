@@ -886,9 +886,9 @@
         : `<div class="ws-empty"><span class="e">${icon("refresh")}</span>Run a task or deep research, then tap <b>Track</b> under the report. It will live here, ready to refresh.</div>`}`;
     } else if (state.wsTab === "watch") {
       const list = state.watchlist || [];
-      body.innerHTML = `<p class="watch-intro">Follow the stocks you care about. <b>Brief me</b> pulls live prices and the latest headlines for each one, and Scout sums them up with sources.</p>
+      body.innerHTML = `<p class="watch-intro">Follow the stocks you care about. <b>Brief me</b> pulls live prices and the latest headlines for each one, and Scout sums them up with sources. Tap a ticker for its company snapshot.</p>
         <form class="task-add" id="watchForm"><input id="watchInput" placeholder="Add a ticker, like NVDA" autocomplete="off" autocapitalize="characters" maxlength="10" /><button>Add</button></form>
-        ${list.length ? `<div class="watch-list">${list.map((t) => `<span class="watch-chip" data-sym="${esc(t)}"><b>${esc(t)}</b><button type="button" data-wdel aria-label="Remove ${esc(t)}">${icon("x")}</button></span>`).join("")}</div>
+        ${list.length ? `<div class="watch-list">${list.map((t) => `<span class="watch-chip" data-sym="${esc(t)}"><button type="button" class="watch-snap" data-wsnap title="Open the company snapshot" aria-label="Company snapshot for ${esc(t)}"><b>${esc(t)}</b></button><button type="button" data-wdel aria-label="Remove ${esc(t)}">${icon("x")}</button></span>`).join("")}</div>
         <button type="button" class="watch-go" id="briefBtn" ${busy ? "disabled" : ""}>${icon("sparkle")}<span>Brief me</span></button>
         <div class="earn-up" id="earnUp"><span class="eu-title">Upcoming earnings</span><span class="eu-load">Checking report dates…</span></div>
         <p class="watch-note">Live data from Finnhub. Information, not financial advice.</p>` : `<div class="ws-empty"><span class="e">${icon("sage")}</span>Add up to eight US tickers, then tap Brief me for a quick update on all of them.</div>`}`;
@@ -936,6 +936,14 @@
     const wdel = e.target.closest("[data-wdel]");
     if (wdel) { const sym = wdel.closest(".watch-chip").dataset.sym; state.watchlist = (state.watchlist || []).filter((x) => x !== sym); save(); return renderWs(); }
     if (e.target.closest("#briefBtn")) return runBrief();
+    const wsnap = e.target.closest("[data-wsnap]");
+    if (wsnap) {
+      const sym = wsnap.closest(".watch-chip").dataset.sym;
+      if (busy) { toast("Wait for the current reply to finish."); return; }
+      if (state.agent !== "scout" || state.view !== "chat") setView("chat", "scout");
+      if (innerWidth <= 1180) setWs(false); // on small screens the drawer covers the chat
+      return send("Show me " + sym + " fundamentals");
+    }
     const del = e.target.closest("[data-del]");
     if (del) { e.preventDefault(); const id = del.closest(".task").dataset.tid; state.tasks = state.tasks.filter((t) => t.id !== id); save(); return renderWs(); }
     if (e.target.closest("[data-clear]")) { state.tasks = state.tasks.filter((t) => !t.done); save(); renderWs(); }

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Nexa — AI agents that do the work</title>
-  <meta name="description" content="Nexa gives you six specialist AI agents that research, write, plan, analyze and support your customers, with you in control." />
+  <title>Nexa: research any stock in plain words</title>
+  <meta name="description" content="Research any stock in plain words: live prices, earnings, fundamentals and peers on clear cards, explained with sources. Plus AI agents that write, plan and support your customers. Free, no account needed." />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#08090e" />
   <link rel="icon" href="icons/favicon-48.png" type="image/png" />
@@ -248,8 +248,8 @@
   <link rel="stylesheet" href="scroll-fx.css" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Nexa" />
-  <meta property="og:title" content="Nexa: AI agents that do the real work" />
-  <meta property="og:description" content="Hand over a goal and get a finished report. Nexa agents plan, search the web, read the sources and do the math. Free to try, no account needed." />
+  <meta property="og:title" content="Nexa: research any stock in plain words" />
+  <meta property="og:description" content="Live prices, earnings, fundamentals and peers on clear cards, explained with sources. Free to try, no account needed." />
   <meta property="og:url" content="https://nexaagents.dev/" />
   <meta property="og:image" content="https://nexaagents.dev/og-image.jpg" />
   <meta property="og:image:width" content="2400" />
@@ -328,29 +328,24 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <div class="kicker"><b>New</b> Nexa Studio is now open for everyone</div>
-          <h1>Hand off the busywork to <span class="serif"><em class="serif">your</em></span> <span class="hl">AI agents.</span></h1>
-          <p class="lead">Nexa gives you six specialist agents that research, write, plan, analyze and support your customers. Pick one, say what you need, and watch it search the web, read the sources and hand back a finished answer.</p>
+          <div class="kicker"><b>New</b> Company snapshot is live</div>
+          <h1>Research any stock <span class="serif"><em class="serif">in plain</em></span> <span class="hl">words.</span></h1>
+          <p class="lead">Ask Nexa about a company and get live prices, earnings, fundamentals and peers on clear cards, then a sourced explanation. Six specialist agents also help you write, plan and answer customers.</p>
           <div class="hero-actions">
-            <a href="agents.html" class="btn accent">Talk to an agent <svg class="i"><use href="#i-arrow-right"/></svg></a>
-            <a href="#how" class="btn">See how it works</a>
+            <a href="agents.html?agent=scout" class="btn accent">Research a stock <svg class="i"><use href="#i-arrow-right"/></svg></a>
+            <a href="#live" class="btn">See live data</a>
           </div>
-          <div class="hero-note"><span>Free to use</span><span>No setup needed</span><span>Works on any device</span></div>
+          <div class="hero-note"><span>Free to use</span><span>No account needed</span><span>Information, not financial advice</span></div>
         </div>
 
-        <div class="stage" aria-hidden="true">
-          <div class="float f1">⌘ K to switch agents</div>
-          <div class="task-card">
-            <div class="task-head"><b><span class="mark" style="background:linear-gradient(135deg,#f2b45a,#b36a28)"><svg class="i"><use href="#i-quill"/></svg></span>Quill · Writing agent</b><span class="live" id="demoState">Working</span></div>
-            <div class="goal"><small>You</small>Write a tweet about remote work</div>
-            <ul class="steps-live" id="liveSteps">
-              <li><span class="av" style="background:var(--lilac)">✓</span>Reading the brief<span class="st">Waiting</span></li>
-              <li><span class="av" style="background:var(--sky)">✓</span>Setting the tone<span class="st">Waiting</span></li>
-              <li><span class="av" style="background:var(--mint)">✓</span>Drafting options<span class="st">Waiting</span></li>
-            </ul>
-            <div class="demo-out" id="demoOut"></div>
+        <div class="stage live-demo" id="liveDemo">
+          <div class="ld-card">
+            <div class="ld-head"><span class="ld-dot"></span>Try it live<span class="ld-src">Finnhub data</span></div>
+            <form class="ld-form" id="ldForm"><input id="ldInput" value="NVDA" maxlength="10" aria-label="US stock ticker" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Look up</button></form>
+            <div class="ld-chips"><button type="button" class="ld-chip" data-sym="NVDA">NVDA</button><button type="button" class="ld-chip" data-sym="AAPL">AAPL</button><button type="button" class="ld-chip" data-sym="MSFT">MSFT</button><button type="button" class="ld-chip" data-sym="AMZN">AMZN</button><button type="button" class="ld-chip" data-sym="TSLA">TSLA</button></div>
+            <div class="ld-out loading" id="ldOut" aria-live="polite"><p class="ld-msg">Loading live figures…</p></div>
+            <a class="ld-ask" id="ldAsk" href="/agents.html?agent=scout&amp;q=Show%20me%20NVDA%20fundamentals"><span>Ask Scout about NVDA</span> <svg class="i"><use href="#i-arrow-right"/></svg></a>
           </div>
-          <div class="float f2">Saved to your workspace</div>
         </div>
       </div>
 
@@ -370,7 +365,7 @@
           <p>Ask Scout about a company and the answer opens with live market data on a card, then explains it with sources. Every screen below is a real capture from Nexa Studio.</p>
         </div>
         <div class="live-grid">
-          <article class="live-card wide reveal">
+          <article class="live-card wide has-float reveal">
             <div class="live-copy"><span class="live-tag">Earnings radar</span><h3>Four quarters. One card.</h3><p>Estimate against actual for the last four quarters, beat or miss, and the next report date. Your watchlist lists every upcoming report too.</p><a class="live-go" href="/agents.html?agent=scout&q=How%20did%20NVDA%20do%20in%20its%20last%20earnings%3F">Ask about earnings <svg class="i"><use href="#i-arrow-right"/></svg></a></div>
             <div class="live-shot"><img src="/shots/earnings.webp" alt="Earnings card for NVDA in Nexa Studio: four quarters of EPS estimate against actual, all beats, and the next report date" loading="lazy" decoding="async"><img class="live-float" src="/shots/upcoming.webp" alt="Upcoming earnings list in the Nexa watchlist" loading="lazy" decoding="async"></div>
           </article>
@@ -383,6 +378,10 @@
             <div class="live-shot"><img src="/shots/compare.webp" alt="Live comparison table of NVDA and AMD in Nexa Studio" loading="lazy" decoding="async"></div>
           </article>
           <article class="live-card wide flip reveal">
+            <div class="live-copy"><span class="live-tag">Company snapshot</span><h3>The whole company, at a glance.</h3><p>Growth, margins, valuation, balance sheet and risk on one card, with up to three peers side by side. Rankings are worked out from the figures, so the comparison always matches the numbers.</p><a class="live-go" href="/agents.html?agent=scout&amp;q=Show%20me%20NVDA%20fundamentals">Open a snapshot <svg class="i"><use href="#i-arrow-right"/></svg></a></div>
+            <div class="live-shot"><img src="/shots/snapshot.webp" alt="Company snapshot card for NVDA in Nexa Studio with growth, profitability, valuation and peer figures" loading="lazy" decoding="async"></div>
+          </article>
+          <article class="live-card wide reveal">
             <div class="live-copy"><span class="live-tag">Deep research</span><h3>A real report, not a reply.</h3><p>Hand over a question. Scout plans it, searches the web, reads pages in full and writes a report with chapters and sources. Share it as a public link.</p><a class="live-go" href="/r/gu52v2c">Read a real report <svg class="i"><use href="#i-arrow-right"/></svg></a></div>
             <div class="live-shot"><img src="/shots/deep.webp" alt="Deep research report in Nexa Studio with a contents list and an executive summary" loading="lazy" decoding="async"></div>
           </article>
@@ -531,7 +530,7 @@
         <a href="proof.html">Proof it works</a>
       </nav>
       <div class="social"><a href="https://x.com/nexaagentsdev" target="_blank" rel="noopener" aria-label="Nexa on X" title="Nexa on X"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a><a href="https://github.com/nexaagentsdev/nexa-agents" target="_blank" rel="noopener" aria-label="Nexa on GitHub" title="Nexa on GitHub"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></div>
-      <span>Made for the age of autonomous work.</span>
+      <span>Research, explained in plain words.</span>
     </div>
   </footer>
 
@@ -550,34 +549,6 @@
     const row = words.map((w, i) => `<span class="${i % 2 ? "serif" : ""}">${i % 2 ? "<em>" + w + "</em>" : w}</span><span>·</span>`).join("");
     $("#marquee").innerHTML = row + row;
 
-    // Hero demo: Quill works through its steps, then types a tweet. Loops forever.
-    const items = [...document.querySelectorAll("#liveSteps li")];
-    const TWEETS = [
-      "Spent the week thinking about remote work. Biggest lesson: start small, ship fast, listen harder.",
-      "Remote work, explained in one line: less busywork, more of what actually matters.",
-      "Nobody talks about the quiet power of remote work. Let's change that.",
-    ];
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    async function demo() {
-      for (let round = 0; ; round++) {
-        const out = $("#demoOut");
-        out.textContent = ""; $("#demoState").textContent = "Working";
-        for (let s = 0; s <= items.length; s++) {
-          items.forEach((li, i) => {
-            li.classList.toggle("done", i < s);
-            li.classList.toggle("active", i === s);
-            li.querySelector(".st").textContent = i < s ? "Done" : i === s ? "Working…" : "Waiting";
-          });
-          await wait(s === items.length ? 200 : 750);
-        }
-        out.classList.add("typing");
-        const text = TWEETS[round % TWEETS.length];
-        for (let i = 1; i <= text.length; i += 2) { out.textContent = text.slice(0, i); await wait(22); }
-        out.textContent = text; out.classList.remove("typing"); $("#demoState").textContent = "Done";
-        await wait(3200);
-      }
-    }
-    demo();
 
     // Use cases
     const CASES = {
@@ -692,5 +663,6 @@
   <script src="aurora-motion.js" defer></script>
   <script src="aurora-gl.js" defer></script>
   <script src="scroll-fx.js" defer></script>
+  <script src="live-demo.js" defer></script>
 </body>
 </html>
