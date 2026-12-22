@@ -2400,6 +2400,8 @@
       if (def) openImport(def); else toast(j.error || "This share link does not exist");
     }).catch(() => toast("Could not load the shared agent. Check your connection."));
   }
+  const prefill = (params.get("q") || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 300);
+  if (prefill && state.view === "chat") { const el = document.querySelector("#input"); if (el) { el.value = prefill; el.dispatchEvent(new Event("input", { bubbles: true })); setTimeout(() => el.focus(), 300); } }
   if (params.get("new") !== null) openBuilder();
   else if (params.get("edit") && AGENTS[params.get("edit")]?.custom) openBuilder(params.get("edit"));
   else if (!handleShareHash() && !tourDone() && !Object.values(state.chats).some((c) => c && c.length)) setTimeout(startTour, 700);

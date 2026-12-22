@@ -278,3 +278,37 @@ footer .social a { margin: 0 !important; padding: 0 !important; }
 .token-ca button:hover { transform: translateY(-1px); }
 .token-ca button.ok { background: #e9eef2; }
 @media (prefers-reduced-motion: reduce) { .token-live i { animation: none; } }
+
+/* ---------- Live data showcase (real Studio captures) ---------- */
+.live-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 36px; }
+.live-card { position: relative; display: flex; flex-direction: column; gap: 22px; padding: 26px; border-radius: 26px; overflow: hidden; background: linear-gradient(165deg, rgba(255,255,255,.055), rgba(255,255,255,.015)); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 30px 80px -40px rgba(0,0,0,.9); }
+.live-card::before { content: ""; position: absolute; inset: auto -20% -40% -20%; height: 70%; background: radial-gradient(closest-side, rgba(62,230,168,.16), transparent); pointer-events: none; }
+.live-card.wide { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); align-items: center; gap: 34px; padding: 34px; }
+.live-card.wide.flip { grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr); }
+.live-card.wide.flip .live-copy { order: 2; }
+.live-copy { position: relative; display: flex; flex-direction: column; gap: 12px; }
+.live-tag { align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #3ee6a8; background: rgba(62,230,168,.1); border: 1px solid rgba(62,230,168,.3); padding: 6px 11px; border-radius: 999px; }
+.live-copy h3 { margin: 0; font: 400 clamp(30px, 3.4vw, 42px)/1.05 'Instrument Serif', Georgia, serif; color: #fff; letter-spacing: -.01em; }
+.live-copy p { margin: 0; color: #c3ccd5; font-size: 16px; line-height: 1.6; max-width: 46ch; }
+.live-go { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; font-weight: 600; font-size: 15px; color: #9ff2cf; text-decoration: none; }
+.live-go .i { width: 16px; height: 16px; transition: transform .25s var(--ease-out); }
+.live-go:hover .i { transform: translateX(4px); }
+.live-shot { position: relative; margin-top: auto; }
+.live-shot > img:first-child { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 24px 60px -24px rgba(0,0,0,.95); }
+.live-card.wide .live-shot { margin-top: 0; }
+.live-card.wide:not(.flip) .live-shot { padding-bottom: 96px; }
+.live-float { position: absolute; right: -8px; bottom: 0; width: 46%; height: auto; border-radius: 14px; border: 1px solid rgba(62,230,168,.4); box-shadow: 0 26px 60px -18px rgba(0,0,0,.95), 0 0 40px -10px rgba(62,230,168,.45); }
+.live-card { transition: transform .5s var(--ease-out), border-color .4s; }
+.live-card:hover { transform: translateY(-4px); border-color: rgba(62,230,168,.28); }
+.live-note { margin: 22px 0 0; color: #8f9aa6; font-size: 13.5px; line-height: 1.6; }
+@media (max-width: 900px) {
+  .live-grid { grid-template-columns: 1fr; }
+  .live-card.wide, .live-card.wide.flip { grid-template-columns: 1fr; padding: 24px; gap: 22px; }
+  .live-card.wide.flip .live-copy { order: 0; }
+}
+@media (max-width: 520px) {
+  .live-card, .live-card.wide { padding: 20px; border-radius: 22px; }
+  .live-card.wide:not(.flip) .live-shot { padding-bottom: 64px; }
+  .live-float { width: 62%; right: -4px; }
+}
+@media (prefers-reduced-motion: reduce) { .live-card, .live-go .i { transition: none; } .live-card:hover { transform: none; } }
