@@ -25,6 +25,17 @@
 
 ---
 
+## $NEXA
+
+$NEXA is live on Base, launched with Clanker. Most tokens launch with a promise. **$NEXA launches with a product.**
+
+- **Contract address (Base):** `0xbC8BEa0933FB7834B198ea8232b5c71CBc23ccCC`
+- **Explorer:** [Basescan](https://basescan.org/token/0xbC8BEa0933FB7834B198ea8232b5c71CBc23ccCC)
+- **Website:** [nexaagents.dev](https://nexaagents.dev)
+
+Always check the address against the website before you interact with it. Nothing here is financial advice.
+
+
 ## Why Nexa
 
 Most AI tools stop at a chat reply. **Nexa agents finish the job.** Give a goal and an agent plans the work, searches the web, reads the pages, does the math and hands you a finished report. Teach an agent your own documents and it answers only from them, with the source. Ask about a stock and you get live market data, not a guess.
