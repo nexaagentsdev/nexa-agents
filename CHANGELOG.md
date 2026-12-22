@@ -1,5 +1,11 @@
 # Changelog
 
+## Company snapshot
+
+- Ask about a company's fundamentals, margins, valuation or peers and the reply opens with a **Snapshot** card from Finnhub: growth, profitability, valuation, balance sheet and risk, plus a table against up to three peers
+- Peer rankings are computed on the server, so comparisons in the reply always match the figures
+- New endpoint: `GET /api/snapshot?symbol=NVDA`
+
 ## Earnings radar
 
 - Ask about a company's earnings or results and the reply opens with an **Earnings** card from Finnhub: the last four quarters, EPS actual against the estimate, beat or miss with the surprise, and the next report date with its EPS estimate

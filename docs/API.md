@@ -92,6 +92,10 @@ Tracked topics send two optional fields with `POST /api/task`: `previous` (the e
 
 Up to eight US tickers. Returns `{ "earnings": [{ "symbol", "next": { "date", "hour", "quarter", "year", "epsEstimate", "revenueEstimate" } | null, "history": [{ "quarter", "year", "actual", "estimate", "surprisePct" }] }] }` from Finnhub. Stock chats that mention earnings or results get the same data in an `X-Earnings` header (base64 JSON) and as a card in Studio.
 
+## `GET /api/snapshot?symbol=NVDA`
+
+One US ticker. Returns `{ "snapshot": { "symbol", "metrics": { "revenueGrowthTTMYoy", "grossMarginTTM", "netProfitMarginTTM", "peTTM", "forwardPE", … }, "peers": [{ "symbol", "revenueGrowth", "netMargin", "pe" }] } }` from Finnhub (latest reported figures). Stock chats about fundamentals, valuation or peers get the same data in an `X-Snapshot` header (base64 JSON) and as a card in Studio.
+
 ## `POST /api/extract`
 
 Turns a PDF or a photo of a page into plain text for a knowledge agent.

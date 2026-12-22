@@ -18,7 +18,7 @@ import { runTask } from "./tasks.js";
 import { cleanReport, reportPage } from "./report-page.js";
 import { agentChat } from "./chat-agent.js";
 import { imagesEnabled, generateImage, storeImage } from "./images.js";
-import { marketEnabled, looksFinancial, findSymbols, snapshot, marketBlock, cardData, earnings, earningsBlock } from "./market.js";
+import { marketEnabled, looksFinancial, findSymbols, snapshot, marketBlock, cardData, earnings, earningsBlock, companySnapshot, snapshotBlock } from "./market.js";
 import { cloudEnabled, publicConfig, addToWaitlist, createShare, getShare, userFromToken, useQuota, refundQuota, deleteUser, bumpStat, readStats } from "./supabase.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -191,6 +191,11 @@ async function handleChat(req, res) {
     if (symbols.length && /\b(earnings?|eps|results?|quarter(ly)?|report(s|ed|ing)?|beat|miss(ed)?|guidance|laporan keuangan|kuartal)\b/i.test(last)) {
       const earn = (await Promise.all(symbols.slice(0, 2).map((x) => earnings(x).catch(() => null)))).filter(Boolean);
       if (earn.length) { system += earningsBlock(earn); res.setHeader("X-Earnings", Buffer.from(JSON.stringify(earn)).toString("base64")); }
+    }
+    // Questions about fundamentals, margins, valuation or peers get a company snapshot for the first ticker.
+    if (symbols.length && /\b(fundamentals?|snapshot|valuation|valued|margins?|profit(s|able|ability)?|growth|growing|balance sheet|debt|ratios?|p\/?e|financial health|healthy|peers?|competitors?|rivals?|overview|analy[sz]e|analysis|kesehatan|fundamental)\b/i.test(last)) {
+      const snap = await companySnapshot(symbols[0]).catch(() => null);
+      if (snap) { system += snapshotBlock(snap); res.setHeader("X-Snapshot", Buffer.from(JSON.stringify([snap])).toString("base64")); }
     }
   }
 
@@ -535,6 +540,18 @@ async function handleEarnings(req, res) {
   sendJson(res, 200, { earnings: list });
 }
 
+// ---------- company snapshot ----------
+async function handleSnapshot(req, res) {
+  if (rateLimited("snap:" + clientIp(req), 10)) return sendJson(res, 429, { error: "Too many requests. Try again in a minute." });
+  if (!marketEnabled()) return sendJson(res, 503, { error: "Market data is not available right now." });
+  const sym = (new URL(req.url, "http://x").searchParams.get("symbol") || "").trim().toUpperCase();
+  if (!TICKER.test(sym)) return sendJson(res, 400, { error: "Add one US ticker, like NVDA." });
+  const snap = await companySnapshot(sym).catch(() => null);
+  if (!snap) return sendJson(res, 404, { error: "No figures found for that ticker." });
+  res.setHeader("Cache-Control", "private, max-age=600");
+  sendJson(res, 200, { snapshot: snap });
+}
+
 // ---------- public usage stats ----------
 let statsCache = { at: 0, body: null };
 async function handleStats(res) {
@@ -630,6 +647,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/api/brief" && req.method === "POST") return await handleBrief(req, res);
     if (pathname === "/api/stats" && req.method === "GET") return await handleStats(res);
     if (pathname === "/api/earnings" && req.method === "GET") return await handleEarnings(req, res);
+    if (pathname === "/api/snapshot" && req.method === "GET") return await handleSnapshot(req, res);
     if (pathname === "/api/account/delete" && req.method === "POST") return await handleDeleteAccount(req, res);
     if (pathname.startsWith("/api/share/") && req.method === "GET") return await handleGetShare(res, pathname.slice("/api/share/".length));
     // Short share link: /a/<code> opens Studio, which loads the agent and asks before adding it.

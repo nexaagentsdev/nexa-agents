@@ -234,7 +234,7 @@
     return `<div class="msg bot" data-id="${m.id}">${avatar(a)}<div class="body">
       <div class="who">${esc(a.name)}<span>· ${when(m.ts)}${m.ai ? ` · ${icon("sparkle")} ${esc(m.ai)}` : ""}</span></div>
       ${m.task ? taskSumHtml(m) : m.steps && m.steps.length ? stepsHtml(m.steps) : ""}
-      ${m.market ? (m.brief ? briefRowsHtml(m.market) : marketCardsHtml(m.market)) : ""}${m.earnings ? earningsHtml(m.earnings) : ""}${m.images ? genImgHtml(m.images) : ""}<div class="md">${md(m.text)}</div>${chartHtml(m.chart)}${m.refs && m.refs.length ? `<div class="doc-refs"><span class="dr-l">From your documents</span>${m.refs.slice(0, 4).map((r) => `<span class="dr">${icon("file")}${esc(r)}</span>`).join("")}</div>` : ""}
+      ${m.market ? (m.brief ? briefRowsHtml(m.market) : marketCardsHtml(m.market)) : ""}${m.earnings ? earningsHtml(m.earnings) : ""}${m.snapshot ? snapshotHtml(m.snapshot) : ""}${m.images ? genImgHtml(m.images) : ""}<div class="md">${md(m.text)}</div>${chartHtml(m.chart)}${m.refs && m.refs.length ? `<div class="doc-refs"><span class="dr-l">From your documents</span>${m.refs.slice(0, 4).map((r) => `<span class="dr">${icon("file")}${esc(r)}</span>`).join("")}</div>` : ""}
       <div class="actions">
         <button class="act" data-act="copy">${icon("copy")}<span>Copy</span></button>
         <button class="act" data-act="listen" aria-label="Read this reply aloud">${icon("volume")}<span>Listen</span></button>
@@ -391,7 +391,8 @@
     const refs = (aiText !== null ? (AI.lastRefs || []).filter((r) => finalText.toLowerCase().includes(r.toLowerCase())) : result.refs) || [];
     const market = aiText !== null ? AI.lastMarket : null; AI.lastMarket = null;
     const earningsData = aiText !== null ? AI.lastEarnings : null; AI.lastEarnings = null;
-    msgs.push({ id: uid(), role: "bot", text: finalText, steps: result.steps, chart: finished ? result.chart : null, ts: Date.now(), ...(aiText !== null ? { ai: AI.label } : {}), ...(refs && refs.length ? { refs } : {}), ...(market ? { market } : {}), ...(earningsData ? { earnings: earningsData } : {}), ...(genImages.length ? { images: genImages } : {}), ...(aiNext && aiNext.length ? { next: aiNext } : {}), ...(aiRemember && !aboutHas(aiRemember) ? { remember: aiRemember } : {}) });
+    const snapData = aiText !== null ? AI.lastSnap : null; AI.lastSnap = null;
+    msgs.push({ id: uid(), role: "bot", text: finalText, steps: result.steps, chart: finished ? result.chart : null, ts: Date.now(), ...(aiText !== null ? { ai: AI.label } : {}), ...(refs && refs.length ? { refs } : {}), ...(market ? { market } : {}), ...(earningsData ? { earnings: earningsData } : {}), ...(snapData ? { snapshot: snapData[0] } : {}), ...(genImages.length ? { images: genImages } : {}), ...(aiNext && aiNext.length ? { next: aiNext } : {}), ...(aiRemember && !aboutHas(aiRemember) ? { remember: aiRemember } : {}) });
 
     // Tasks come from the user's own list (parsed locally), so they are added the same way with or without AI.
     if (finished && local.tasks && local.tasks.length) {
@@ -1484,6 +1485,21 @@
         <div class="mk-foot">Live market data · not financial advice</div></div>`;
     }).join("")}</div>`;
   }
+  // Company snapshot: last reported fundamentals and up to three peers, from Finnhub
+  function snapshotHtml(s) {
+    if (!s || typeof s.symbol !== "string" || !s.metrics) return "";
+    const M = s.metrics, f = (v, u) => (typeof v === "number" ? (u === "%" ? (v > 0 ? "+" : "") + v.toFixed(1) + "%" : v.toFixed(u === "x" ? 1 : 2) + (u === "x" ? "x" : "")) : "—");
+    const tone = (v, u) => (u === "%" && typeof v === "number" ? (v >= 0 ? "up" : "down") : "");
+    const G = [["Growth", [["Revenue, 12 months", "revenueGrowthTTMYoy", "%"], ["Revenue, last quarter", "revenueGrowthQuarterlyYoy", "%"], ["EPS, 12 months", "epsGrowthTTMYoy", "%"]]],
+      ["Profitability", [["Gross margin", "grossMarginTTM", "m"], ["Operating margin", "operatingMarginTTM", "m"], ["Net margin", "netProfitMarginTTM", "m"], ["Return on equity", "roeTTM", "m"]]],
+      ["Valuation", [["P/E, 12 months", "peTTM", "x"], ["Forward P/E", "forwardPE", "x"], ["Price to sales", "psTTM", "x"]]],
+      ["Balance sheet and risk", [["Debt to equity", "totalDebt/totalEquityQuarterly", "r"], ["Current ratio", "currentRatioQuarterly", "r"], ["Beta", "beta", "r"], ["Price, 52 weeks", "52WeekPriceReturnDaily", "%"]]]];
+    const cell = (v, u) => u === "m" ? (typeof v === "number" ? v.toFixed(1) + "%" : "—") : u === "r" ? (typeof v === "number" ? v.toFixed(2) : "—") : f(v, u);
+    const groups = G.map(([title, rows]) => { const items = rows.filter(([, k]) => typeof M[k] === "number"); return items.length ? `<div class="snap-g"><span class="snap-gt">${title}</span>${items.map(([l, k, u]) => `<div class="snap-row"><span>${l}</span><b class="${tone(M[k], u)}">${cell(M[k], u)}</b></div>`).join("")}</div>` : ""; }).join("");
+    const peers = (s.peers || []).filter((p) => p && typeof p.symbol === "string");
+    const pt = peers.length ? `<table class="snap-peers"><thead><tr><th>Peers</th><th>Revenue growth</th><th>Net margin</th><th>P/E</th></tr></thead><tbody>${[{ symbol: s.symbol, revenueGrowth: M.revenueGrowthTTMYoy, netMargin: M.netProfitMarginTTM, pe: M.peTTM, me: 1 }, ...peers].map((p) => `<tr${p.me ? ' class="me"' : ""}><td>${esc(p.symbol)}</td><td class="${tone(p.revenueGrowth, "%")}">${f(p.revenueGrowth, "%")}</td><td>${typeof p.netMargin === "number" ? p.netMargin.toFixed(1) + "%" : "—"}</td><td>${typeof p.pe === "number" ? p.pe.toFixed(1) : "—"}</td></tr>`).join("")}</tbody></table>` : "";
+    return `<div class="snap"><div class="earn-head"><span class="mk-live">Snapshot</span><b>${esc(s.symbol)}</b><span class="earn-next">Latest reported figures, growth year over year</span></div><div class="snap-grid">${groups}</div>${pt}<div class="cmp-foot">Finnhub data, information not advice</div></div>`;
+  }
   function readJsonHeader(r, name) {
     const raw = r.headers.get(name); if (!raw) return null;
     try { const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)); const v = JSON.parse(new TextDecoder().decode(bytes)); return Array.isArray(v) && v.length ? v.slice(0, 2) : null; } catch { return null; }
@@ -1529,8 +1545,10 @@
       if (left !== null) AI.left = Number(left);
       AI.lastMarket = readMarketHeader(r);
       if (AI.lastMarket) body.insertAdjacentHTML("beforebegin", marketCardsHtml(AI.lastMarket));
+      AI.lastSnap = readJsonHeader(r, "x-snapshot");
       AI.lastEarnings = readJsonHeader(r, "x-earnings");
       if (AI.lastEarnings) body.insertAdjacentHTML("beforebegin", earningsHtml(AI.lastEarnings));
+      if (AI.lastSnap) body.insertAdjacentHTML("beforebegin", snapshotHtml(AI.lastSnap[0]));
       const type = r.headers.get("content-type") || "";
       if (type.includes("application/json")) {
         const j = await r.json().catch(() => ({}));
