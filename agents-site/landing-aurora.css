@@ -348,3 +348,5 @@ footer .social a { margin: 0 !important; padding: 0 !important; }
 @media (max-width: 520px) { .ld-card { padding: 18px; } .ld-stat b { font-size: 18px; } .ld-sym { font-size: 34px; } }
 /* On small screens the hero stacks, so the scroll parallax would slide the copy under the live lookup. */
 @media (max-width: 900px) { .hero .hero-grid > div:first-child, .hero .stage { transform: none !important; opacity: 1 !important; } }
+/* Keep the hero copy (and the token card in it) fully readable while it scrolls. */
+.hero .hero-grid > div:first-child { opacity: 1 !important; }
